@@ -219,6 +219,15 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+.bracket{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.bk-round{min-width:170px;flex:1;display:flex;flex-direction:column;gap:8px;justify-content:space-around}
+.bk-round h4{font-size:13px;color:var(--muted);text-align:center}
+.bk-m{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.bk-m[data-live]{cursor:pointer}
+.bk-p{display:flex;justify-content:space-between;gap:6px;font-size:14px}
+.bk-p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-p.w{color:var(--acc);font-weight:800}
+.stars{display:flex;gap:6px}.stars button{background:none;border:0;font-size:32px;padding:0 2px}
 .tro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tro{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:3px;opacity:.35;filter:grayscale(1)}
 .tro.ok{opacity:1;filter:none;border-color:rgba(255,204,51,.6);background:linear-gradient(135deg,#2a2100,#111e17)}
@@ -365,7 +374,7 @@ function playerRow(p, sub) {
   return `<button class="p-row" data-user="${p.id}">${av(p.username)}<div class="p-txt"><b>${p.is_premium ? '<span class="crown">👑</span> ' : ''}${esc(p.username)}${p.is_admin ? ' <span class="tag-admin">ADMIN</span>' : ''}</b><small>${esc(s)}</small></div><span class="chev">›</span></button>`;
 }
 function duelRow(d) {
-  return `<button class="live-row" data-live="${d.id}"><div class="lr-players"><span>${esc(pname(d.player_a))}</span><b>${d.score_a} - ${d.score_b}</b><span>${esc(pname(d.player_b))}</span></div><small>🔴 ${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}${d.status === 'dispute' ? ' · ⚖️ litige' : ''}</small></button>`;
+  return `<button class="live-row" data-live="${d.id}"><div class="lr-players"><span>${esc(pname(d.player_a))}</span><b>${d.score_a} - ${d.score_b}</b><span>${esc(pname(d.player_b))}</span></div><small>🔴 ${esc(d.console)} · ${esc(d.game)} · ${d.tournament_id ? '🏆 Tournoi' : 'mise ' + d.stake}${d.status === 'dispute' ? ' · ⚖️ litige' : ''}</small></button>`;
 }
 
 function streamBox(uid) {
@@ -557,6 +566,204 @@ function openChat(uid) {
   });
 }
 
+// ======================= REDIFFUSIONS TWITCH (litiges) =======================
+async function loadVods(box, duelId) {
+  if (!box) return;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch('/api/vod?duel=' + duelId, { headers: { Authorization: 'Bearer ' + (session?.access_token || '') } });
+    const j = await r.json();
+    if (!j.enabled) { box.innerHTML = '<p class="muted small">🎥 Rediffusions indisponibles (Twitch non configuré).</p>'; return; }
+    if (j.error) { box.innerHTML = `<p class="muted small">🎥 ${esc(j.error)}</p>`; return; }
+    box.innerHTML = `<b class="small">🎥 Rediffusions Twitch</b>${j.vods.map(v => `<div class="ch-btns" style="align-items:center"><small style="flex:1">${esc(v.username)}</small>${v.start ? `<a class="btn sm ghost" href="${esc(v.start)}" target="_blank" rel="noopener">▶️ Début</a>` : ''}${v.end ? `<a class="btn sm" href="${esc(v.end)}" target="_blank" rel="noopener">🏁 Fin du match</a>` : ''}${!v.start ? '<small class="muted">Pas de rediffusion trouvée</small>' : ''}</div>`).join('')}`;
+  } catch { box.innerHTML = '<p class="muted small">🎥 Impossible de charger les rediffusions</p>'; }
+}
+
+// ======================= TOURNOIS =======================
+const T_ROUNDS = { 4: ['Demi-finales', 'Finale'], 8: ['Quarts de finale', 'Demi-finales', 'Finale'] };
+const T_STATUS = { open: '🟢 Inscriptions ouvertes', running: '🔴 En cours', finished: '🏁 Terminé', cancelled: '❌ Annulé' };
+function potText(t) {
+  return t.size === 4
+    ? `🏆 Vainqueur : <b>${t.entry * 4}</b> (sa mise + celle des 3 autres)`
+    : `🥇 1er : <b>${t.entry * 6}</b> (sa mise + 5 mises) · 🥈 2e : <b>${t.entry * 2}</b> (sa mise + celle du joueur qu'il a éliminé en quart)`;
+}
+function openTournaments() {
+  openWin('Tournois', (body, win) => {
+    async function draw() {
+      const [tr, tp] = await Promise.all([
+        sb.from('tournaments').select('*').order('created_at', { ascending: false }).limit(40),
+        sb.from('tournament_players').select('tournament_id,user_id')
+      ]);
+      if (!body.isConnected) return;
+      const count = {}, mine = new Set();
+      (tp.data || []).forEach(x => { count[x.tournament_id] = (count[x.tournament_id] || 0) + 1; if (x.user_id === me.id) mine.add(x.tournament_id); });
+      const list = tr.data || [];
+      const card = t => `<button class="p-row" data-t="${t.id}"><span class="av" style="display:flex;align-items:center;justify-content:center;font-size:22px">🏆</span><div class="p-txt"><b>${esc(t.name)}${mine.has(t.id) ? ' <span class="badge good" style="font-size:11px">Inscrit</span>' : ''}</b><small>${t.status === 'open' ? `${count[t.id] || 0}/${t.size} joueurs` : t.status === 'finished' ? '🥇 ' + esc(pname(t.winner)) : T_STATUS[t.status]} · entrée ${t.entry} · ${esc(t.console)} · ${esc(t.game)}</small></div><span class="chev">›</span></button>`;
+      const sec = (title, arr, empty) => `<h3 class="sec">${title}</h3>${arr.map(card).join('') || `<p class="muted small">${empty}</p>`}`;
+      body.innerHTML = `<button class="btn big t-new">➕ Créer un tournoi</button>
+        ${sec('🟢 Inscriptions ouvertes', list.filter(t => t.status === 'open'), 'Aucun tournoi ouvert. Crée le premier !')}
+        ${sec('🔴 En cours', list.filter(t => t.status === 'running'), 'Aucun tournoi en cours')}
+        ${sec('🏁 Terminés', list.filter(t => t.status === 'finished').slice(0, 10), 'Aucun tournoi terminé')}`;
+    }
+    body.onclick = e => {
+      if (e.target.closest('.t-new')) return openCreateTournament();
+      const r = e.target.closest('[data-t]'); if (r) openTournament(Number(r.dataset.t));
+    };
+    listen(win, type => { if (type === 'tournament' || type === 'duel') redraw(); });
+    const redraw = debounce(draw, 300);
+    body.innerHTML = '<p class="muted center">Chargement…</p>'; draw();
+  }, 'tournois');
+}
+
+function openCreateTournament() {
+  let size = 4, entry = 10, consoleSel = 'PS5', game = 'FIFA 26', maxStake = 100;
+  openWin('Créer un tournoi', async (body, win) => {
+    const chips = (group, list, sel) => `<div class="chips" data-group="${group}">${list.map(v => `<button class="chip ${v === sel ? 'on' : ''}" data-v="${v}">${v}</button>`).join('')}</div>`;
+    body.innerHTML = `
+      <p class="lbl">Nom du tournoi</p><input class="input t-name" maxlength="40" placeholder="Ex : Coupe du vendredi">
+      <p class="lbl">Nombre de joueurs</p>${chips('size', [4, 8], size)}
+      <p class="lbl">Console</p>${chips('console', CONSOLES, consoleSel)}
+      <p class="lbl">Jeu</p>${chips('game', GAMES, game)}
+      <p class="lbl">Mise d'entrée (par joueur)</p>
+      <div class="stake"><button class="st-btn" data-d="-10">−</button><div class="st-val"><span class="st-n">${entry}</span><small>min 10 · max 500</small></div><button class="st-btn" data-d="10">+</button></div>
+      <div class="quick">${[10, 20, 50, 100, 200, 500].map(v => `<button data-q="${v}">${v}</button>`).join('')}</div>
+      <div class="info t-pot"></div>
+      <button class="btn big t-create">🏆 Créer le tournoi</button>
+      <p class="muted small center">Le tournoi démarre tout seul quand il est complet. Tirage au sort des matchs, pas de match nul (prolongation ou tirs au but).</p>`;
+    const pot = () => { $('.t-pot', body).innerHTML = `💰 Cagnotte : <b>${size * entry}</b><br>${potText({ size, entry })}`; };
+    try { const t = await getTrust(me.id); maxStake = t.max_stake || 100; } catch { }
+    const setEntry = v => { if (v > maxStake) toast(`Ton maximum est ${maxStake} (niveau de confiance)`); entry = Math.min(maxStake, Math.max(10, v)); $('.st-n', body).textContent = entry; pot(); };
+    pot();
+    body.onclick = async e => {
+      const chip = e.target.closest('.chip');
+      if (chip) {
+        chip.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === chip));
+        const g = chip.parentElement.dataset.group, v = chip.dataset.v;
+        if (g === 'size') size = Number(v); else if (g === 'console') consoleSel = v; else game = v;
+        return pot();
+      }
+      const st = e.target.closest('.st-btn'); if (st) return setEntry(entry + Number(st.dataset.d));
+      const q = e.target.closest('[data-q]'); if (q) return setEntry(Number(q.dataset.q));
+      const c = e.target.closest('.t-create');
+      if (c) {
+        c.disabled = true;
+        try {
+          const id = await rpc('create_tournament', { p_name: $('.t-name', body).value, p_size: size, p_entry: entry, p_console: consoleSel, p_game: game });
+          toast('🏆 Tournoi créé ! Invite tes potes à le rejoindre');
+          closeWin(win); openTournament(id);
+        } catch { c.disabled = false; }
+      }
+    };
+  });
+}
+
+function openTournament(id) {
+  openWin('Tournoi', (body, win) => {
+    async function draw() {
+      const [tr, tp, du] = await Promise.all([
+        sb.from('tournaments').select('*').eq('id', id).maybeSingle(),
+        sb.from('tournament_players').select('*').eq('tournament_id', id).order('joined_at'),
+        sb.from('duels').select('*').eq('tournament_id', id).neq('status', 'cancelled').order('id')
+      ]);
+      if (!body.isConnected) return;
+      const t = tr.data; if (!t) { body.innerHTML = '<p class="muted center">Tournoi introuvable</p>'; return; }
+      const ps = tp.data || [], duels = du.data || [];
+      const joined = ps.some(x => x.user_id === me.id);
+      const rounds = T_ROUNDS[t.size];
+      const match = (r, sl) => duels.find(d => d.t_round === r && d.t_slot === sl);
+      const line = (d, side) => {
+        const uid = side === 'a' ? d?.player_a : d?.player_b, sc = side === 'a' ? d?.score_a : d?.score_b;
+        const win_ = d && d.winner && d.winner === uid;
+        return `<div class="bk-p ${win_ ? 'w' : ''}"><span>${uid ? esc(pname(uid)) : '<i class="muted">À venir</i>'}</span><b>${d && d.status !== 'pending' ? sc : ''}</b></div>`;
+      };
+      const bracket = rounds.map((title, i) => {
+        const r = i + 1, n = t.size / 2 ** r;
+        return `<div class="bk-round"><h4>${title}</h4>${Array.from({ length: n }, (_, k) => {
+          const d = match(r, k + 1);
+          let extra = '';
+          if (d && d.status === 'pending') {
+            if (d.player_b === me.id) extra = `<button class="btn sm" data-ready="${d.id}">✅ Je suis prêt</button>`;
+            else if (d.player_a === me.id) extra = `<small class="muted">En attente que ${esc(pname(d.player_b))} soit prêt</small>`;
+            else extra = '<small class="muted">⏳ À jouer</small>';
+            if (me.profile.is_admin) extra += `<div class="ch-btns"><button class="btn sm ghost" data-ff="${d.id}" data-w="a">Forfait : ${esc(pname(d.player_a))} gagne</button><button class="btn sm ghost" data-ff="${d.id}" data-w="b">Forfait : ${esc(pname(d.player_b))} gagne</button></div>`;
+          } else if (d && ['live', 'dispute'].includes(d.status)) extra = `<small class="live-dot">${d.status === 'dispute' ? '⚖️ Litige' : '🔴 En direct'} · touche pour voir</small>`;
+          return `<div class="bk-m" ${d && d.status !== 'pending' ? `data-live="${d.id}"` : ''}>${line(d, 'a')}${line(d, 'b')}${extra}</div>`;
+        }).join('')}</div>`;
+      }).join('');
+      body.innerHTML = `
+        <div class="card pad"><h2>🏆 ${esc(t.name)}</h2>
+          <p class="small">${T_STATUS[t.status]} · ${t.size} joueurs · ${esc(t.console)} · ${esc(t.game)}</p>
+          <p class="small">Mise d'entrée : <b>${t.entry}</b> · Cagnotte : <b>${t.size * t.entry}</b></p>
+          <p class="small">${potText(t)}</p>
+          ${t.status === 'finished' ? `<div class="final">🥇 <b>${esc(pname(t.winner))}</b>${t.size === 8 ? `<br>🥈 ${esc(pname(t.runner_up))}` : ''}<br><small class="muted">Les dettes de la cagnotte sont dans Comptes (48 h pour payer)</small></div>` : ''}
+          ${t.status === 'open' && !joined ? `<button class="btn big t-join">✅ Rejoindre (${t.entry})</button>` : ''}
+          ${t.status === 'open' && joined && t.created_by !== me.id ? '<button class="btn ghost t-leave">Quitter le tournoi</button>' : ''}
+          ${(t.status === 'open' && t.created_by === me.id) || (['open', 'running'].includes(t.status) && me.profile.is_admin) ? '<button class="btn ghost danger t-cancel">Annuler le tournoi</button>' : ''}
+        </div>
+        <h3 class="sec">👥 Joueurs (${ps.length}/${t.size})</h3>
+        ${ps.map(x => `<div class="p-row">${av(pname(x.user_id))}<div class="p-txt"><b>${esc(pname(x.user_id))}</b><small>${x.user_id === t.created_by ? 'Créateur' : 'Inscrit ' + ago(x.joined_at)}</small></div></div>`).join('')}
+        ${t.status === 'open' ? `<p class="muted small center">Encore ${t.size - ps.length} place(s). Le tournoi démarre automatiquement quand il est complet.</p>` : ''}
+        ${t.status !== 'open' ? `<h3 class="sec">📋 Tableau</h3><div class="bracket">${bracket}</div>` : ''}`;
+    }
+    body.onclick = async e => {
+      const b = e.target.closest('button');
+      if (!b) { const m = e.target.closest('[data-live]'); if (m) openLive(Number(m.dataset.live)); return; }
+      b.disabled = true;
+      try {
+        if (b.classList.contains('t-join')) {
+          if (confirm('Rejoindre ce tournoi ? Si tu perds, tu devras payer ta mise d\'entrée sous 48 h.')) {
+            await rpc('join_tournament', { p_t: id }); toast('✅ Inscrit au tournoi !'); notify('tournament', id);
+          }
+        } else if (b.classList.contains('t-leave')) { await rpc('leave_tournament', { p_t: id }); toast('Tu as quitté le tournoi'); }
+        else if (b.classList.contains('t-cancel')) { if (confirm('Annuler ce tournoi ? Personne ne paiera rien.')) { await rpc('cancel_tournament', { p_t: id }); toast('Tournoi annulé'); } }
+        else if (b.dataset.ready) { await rpc('respond_duel', { p_duel: Number(b.dataset.ready), p_accept: true }); notify('duel', Number(b.dataset.ready)); openLive(Number(b.dataset.ready)); }
+        else if (b.dataset.ff) { if (confirm('Valider ce forfait (3-0) ?')) { await rpc('admin_finish', { p_duel: Number(b.dataset.ff), p_a: b.dataset.w === 'a' ? 3 : 0, p_b: b.dataset.w === 'a' ? 0 : 3 }); notify('tournament', id); } }
+      } catch { }
+      b.disabled = false; draw();
+    };
+    const redraw = debounce(draw, 300);
+    listen(win, (type, row) => { if (type === 'tournament' || (type === 'duel' && row && row.tournament_id === id)) redraw(); });
+    body.innerHTML = '<p class="muted center">Chargement…</p>'; draw();
+  });
+}
+
+// ======================= AVIS =======================
+function openFeedback() {
+  let rating = 0, cat = 'avis';
+  openWin('Ton avis', (body, win) => {
+    async function mine() {
+      const { data } = await sb.from('feedback').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(20);
+      const box = $('.fb-mine', body); if (!box) return;
+      box.innerHTML = (data || []).map(f => `<div class="hist">${{ avis: '💬', idee: '💡', bug: '🐞' }[f.category]} ${esc(f.message.length > 70 ? f.message.slice(0, 70) + '…' : f.message)}<small>${ago(f.created_at)} · ${{ new: '📨 Envoyé', read: '👀 Lu par l\'admin', done: '✅ Pris en compte' }[f.status]}</small></div>`).join('') || '<p class="muted small">Aucun avis envoyé pour l\'instant</p>';
+    }
+    body.innerHTML = `
+      <div class="info">Ton avis aide à améliorer SnapBook ! Une idée, un bug, un truc qui te plaît ou pas : dis-le 🙏</div>
+      <p class="lbl">Ta note</p><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}">☆</button>`).join('')}</div>
+      <p class="lbl">C'est…</p><div class="chips fb-cat"><button class="chip on" data-v="avis">💬 Un avis</button><button class="chip" data-v="idee">💡 Une idée</button><button class="chip" data-v="bug">🐞 Un bug</button></div>
+      <textarea class="input fb-msg" rows="5" maxlength="1000" placeholder="Écris ton message…"></textarea>
+      <button class="btn big fb-send">📨 Envoyer</button>
+      <h3 class="sec">Mes avis envoyés</h3><div class="fb-mine"></div>`;
+    const paint = () => body.querySelectorAll('[data-star]').forEach(b => b.textContent = Number(b.dataset.star) <= rating ? '⭐' : '☆');
+    body.onclick = async e => {
+      const st = e.target.closest('[data-star]'); if (st) { rating = Number(st.dataset.star); return paint(); }
+      const c = e.target.closest('.fb-cat .chip'); if (c) { cat = c.dataset.v; body.querySelectorAll('.fb-cat .chip').forEach(x => x.classList.toggle('on', x === c)); return; }
+      const s = e.target.closest('.fb-send');
+      if (s) {
+        const msg = $('.fb-msg', body).value.trim();
+        if (msg.length < 3) return toast('Écris au moins quelques mots');
+        s.disabled = true;
+        try {
+          await rpc('send_feedback', { p_rating: rating || null, p_category: cat, p_message: msg });
+          notify('feedback', 1);
+          toast('🙏 Merci pour ton avis !'); $('.fb-msg', body).value = ''; rating = 0; paint(); mine();
+        } catch { }
+        s.disabled = false;
+      }
+    };
+    mine();
+  });
+}
+
 // ======================= LIVES TWITCH =======================
 function openLives() {
   openWin('Lives Twitch', (body, win) => {
@@ -607,6 +814,7 @@ const RULES_HTML = `<ul>
   <li><b>Parrain responsable</b> : si ton invité est exclu pour impayé, tu redescends au niveau 1 pendant 30 jours et tu ne peux plus inviter tant qu'il n'a pas payé.</li>
   <li><b>Niveaux de confiance</b> : mises de 10 à 500. Niveau 1 (mise max 100), 2 (200), 3 (300), 4 (500). Paie à l'heure et joue pour monter. 3 retards = retour au niveau 1. Tu ne peux pas avoir plus de 2 mises max en jeu en même temps.</li>
   <li><b>Niveau 4 « VIP crédit »</b> (15 paiements à l'heure, 20 matchs, 0 retard) : tu peux choisir une date de remboursement jusqu'à 1 mois après le match et continuer à jouer. <b>Date dépassée = exclusion définitive immédiate.</b></li>
+  <li><b>Scores</b> : les deux joueurs entrent le score avec la photo de fin de match. Si l'un ne répond pas sous 2 h, le score de l'autre est validé. Faux score = avertissement de triche (retour au niveau 1). 2 avertissements = exclusion définitive.</li>
   <li><b>Honnêteté</b> : ton ID PSN doit être celui affiché dans FIFA, et le direct Twitch doit être lancé pendant le duel. Toute triche = exclusion.</li>
   <li><b>Entre amis</b> : SnapBook ne garde jamais d'argent. Les paiements se font directement entre joueurs, sous leur responsabilité.</li>
 </ul>`;
@@ -728,7 +936,7 @@ function openShame() {
     await loadPlayers();
     const { data } = await sb.from('debts').select('*').eq('status', 'open').lt('due_at', new Date().toISOString()).order('due_at');
     const late = data || [];
-    const banned = Object.values(players).filter(p => p.is_banned && p.banned_reason === 'impayé');
+    const banned = Object.values(players).filter(p => p.is_banned && ['impayé', 'triche'].includes(p.banned_reason));
     const days = d => Math.floor((Date.now() - new Date(d)) / 864e5);
     const owed = uid => late.filter(x => x.debtor === uid);
     body.innerHTML = `
@@ -737,10 +945,10 @@ function openShame() {
       ${banned.map(p => {
         const ds = owed(p.id), total = ds.reduce((s, x) => s + x.amount, 0);
         return `<div class="shame">
-          <div class="shame-band">🚫 MAUVAIS PAYEUR · EXCLU</div>
+          <div class="shame-band">${p.banned_reason === 'triche' ? '🚫 TRICHEUR · EXCLU' : '🚫 MAUVAIS PAYEUR · EXCLU'}</div>
           <div class="shame-body">${av(p.username, 'xl')}
             <div><b class="shame-name">${esc(p.username)}</b>
-              <p>Doit <b class="red">${total || '?'} €</b>${ds.length ? ' à ' + esc([...new Set(ds.map(x => pname(x.creditor)))].join(', ')) : ''}</p>
+              ${p.banned_reason === 'triche' ? '<p>A déclaré de faux scores 2 fois</p>' : `<p>Doit <b class="red">${total || '?'} €</b>${ds.length ? ' à ' + esc([...new Set(ds.map(x => pname(x.creditor)))].join(', ')) : ''}</p>`}
               <p class="muted small">Exclu le ${p.banned_at ? new Date(p.banned_at).toLocaleDateString('fr-FR') : '?'}${ds[0] ? ' · ' + days(ds[0].due_at) + ' jours de retard' : ''}${p.invited_by ? ' · invité par ' + esc(pname(p.invited_by)) : ''}</p></div></div></div>`;
       }).join('') || '<p class="muted small">Aucun exclu. 👏</p>'}
       <h3 class="sec">⏳ En retard, bientôt exclus</h3>
@@ -953,6 +1161,8 @@ function startRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'debts' }, p => { emit('debt', p.new); refreshDashboard(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => { await loadPlayers(); refreshDashboard(); })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => onMessage(p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, p => emit('tournament', p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_players' }, p => emit('tournament', p.new))
     .subscribe();
 }
 function stopRealtime() { if (channel) { sb.removeChannel(channel); channel = null; } }
@@ -963,13 +1173,14 @@ function onDuel(d) {
   const prev = lastStatus[d.id]; lastStatus[d.id] = d.status;
   const mine = d.player_a === me.id || d.player_b === me.id;
   if (mine && prev !== d.status) {
-    if (d.status === 'pending' && d.player_b === me.id) toast(`⚔️ ${pname(d.player_a)} te défie ! Mise : ${d.stake}`, 5000);
+    if (d.status === 'pending' && d.player_b === me.id) toast(d.tournament_id ? `🏆 Ton match de tournoi contre ${pname(d.player_a)} est prêt !` : `⚔️ ${pname(d.player_a)} te défie ! Mise : ${d.stake}`, 5000);
     if (d.status === 'declined' && d.player_a === me.id) toast(`❌ ${pname(d.player_b)} a refusé ton défi`);
     if (d.status === 'live' && prev !== 'dispute') openLive(d.id);
     if (d.status === 'dispute') toast("⚖️ Scores différents : l'admin va décider", 5000);
     if (d.status === 'finished') {
       const opp = d.player_a === me.id ? d.player_b : d.player_a;
-      toast(!d.winner ? '🤝 Match nul, personne ne paie' : d.winner === me.id ? `🏆 Victoire ! ${pname(opp)} te doit ${d.stake}` : `😤 Défaite… tu dois ${d.stake} à ${pname(opp)} sous 48 h`, 6000);
+      if (d.tournament_id) toast(d.winner === me.id ? `🏆 Victoire contre ${pname(opp)} ! Tu passes au tour suivant` : `😤 Éliminé par ${pname(opp)}`, 6000);
+      else toast(!d.winner ? '🤝 Match nul, personne ne paie' : d.winner === me.id ? `🏆 Victoire ! ${pname(opp)} te doit ${d.stake}` : `😤 Défaite… tu dois ${d.stake} à ${pname(opp)} sous 48 h`, 6000);
     }
   }
   emit('duel', d); refreshDashboard();
@@ -982,7 +1193,7 @@ function tile(key, ic, title, sub, cls = '') { return `<button class="tile ${cls
 let lastSanction = 0;
 async function renderDashboard() {
   if (!me?.profile) return;
-  if (Date.now() - lastSanction > 60000) { lastSanction = Date.now(); try { const { data } = await sb.rpc('apply_sanctions'); if (data > 0) await loadPlayers(); } catch { } }
+  if (Date.now() - lastSanction > 60000) { lastSanction = Date.now(); try { const { data } = await sb.rpc('apply_sanctions'); if (data > 0) await loadPlayers(); } catch { } try { await sb.rpc('auto_validate'); } catch { } }
   const filleuls = Object.values(players).filter(p => p.invited_by === me.id).map(p => p.id);
   const [dr, br, tr, fr] = await Promise.all([
     sb.from('duels').select('*').in('status', ['pending', 'live', 'dispute']).order('created_at', { ascending: false }),
@@ -1014,13 +1225,18 @@ async function renderDashboard() {
     </div>
     ${late ? '<div class="alert">⚠️ Tu as une dette <b>en retard</b> : tout le groupe le voit sur ton profil. Après 7 jours, ton compte est suspendu.</div>' : blocked ? '<div class="alert">💸 Règle ta dette pour pouvoir rejouer.</div>' : ''}
     ${myLive ? `<button class="resume" data-live="${myLive.id}">🔴 Mon match vs ${esc(pname(myLive.player_a === me.id ? myLive.player_b : myLive.player_a))}<span>Reprendre ›</span></button>` : ''}
-    ${received.map(d => `<div class="challenge"><div>${av(pname(d.player_a))}<div><b>${esc(pname(d.player_a))} te défie ! ⚔️</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm" data-accept="${d.id}">✅ Accepter</button><button class="btn sm ghost" data-decline="${d.id}">Refuser</button></div></div>`).join('')}
-    ${sent.map(d => `<div class="challenge" style="border-color:var(--line)"><div>${av(pname(d.player_b))}<div><b>En attente de ${esc(pname(d.player_b))}…</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm ghost" data-cancel="${d.id}">Annuler le défi</button></div></div>`).join('')}
+    ${received.map(d => d.tournament_id
+      ? `<div class="challenge"><div>${av(pname(d.player_a))}<div><b>🏆 Match de tournoi contre ${esc(pname(d.player_a))}</b><small>${esc(d.console)} · ${esc(d.game)} · touche « Je suis prêt » quand vous êtes tous les deux en ligne</small></div></div><div class="ch-btns"><button class="btn sm" data-accept="${d.id}">✅ Je suis prêt</button><button class="btn sm ghost" data-tourn="${d.tournament_id}">Voir le tableau</button></div></div>`
+      : `<div class="challenge"><div>${av(pname(d.player_a))}<div><b>${esc(pname(d.player_a))} te défie ! ⚔️</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm" data-accept="${d.id}">✅ Accepter</button><button class="btn sm ghost" data-decline="${d.id}">Refuser</button></div></div>`).join('')}
+    ${sent.map(d => d.tournament_id
+      ? `<div class="challenge" style="border-color:var(--line)"><div>${av(pname(d.player_b))}<div><b>🏆 Tournoi : en attente que ${esc(pname(d.player_b))} soit prêt…</b><small>${esc(d.console)} · ${esc(d.game)} · écris-lui dans Messages</small></div></div><div class="ch-btns"><button class="btn sm ghost" data-tourn="${d.tournament_id}">Voir le tableau</button></div></div>`
+      : `<div class="challenge" style="border-color:var(--line)"><div>${av(pname(d.player_b))}<div><b>En attente de ${esc(pname(d.player_b))}…</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm ghost" data-cancel="${d.id}">Annuler le défi</button></div></div>`).join('')}
     ${pushBanner()}
     <div class="foot-slot">${footStripHTML(footData)}</div>
     <div class="tiles">
       ${tile('game', '🎮', 'Game', 'Choisis un joueur et lance un duel', 'main')}
       ${tile('messages', '💬', unreadTotal() ? `Messages <span class="unread">${unreadTotal()}</span>` : 'Messages', unreadTotal() ? 'Tu as des messages non lus' : 'Discute avec les membres', 'main')}
+      ${tile('tournois', '🏆', 'Tournois', '4 ou 8 joueurs · cagnotte', 'main')}
       ${tile('foot', '📺', 'Foot en direct', 'Tous les matchs et scores', 'main')}
       ${tile('lives', '🟣', 'Lives Twitch', 'Les membres en direct', 'main')}
       ${tile('register', '👥', 'Invitation', 'Inviter des amis')}
@@ -1029,15 +1245,16 @@ async function renderDashboard() {
       ${tile('settings', '⚙️', 'Paramètres', 'Mon compte')}
       ${tile('premium', '👑', me.profile.is_premium ? 'Premium actif' : 'Passer Premium', me.profile.is_premium ? 'Merci pour ton soutien !' : 'Badge doré, stats avancées…', 'main prem')}
       ${tile('shame', '🚫', 'Mauvais payeurs', 'Exclus et retards', 'main')}
+      ${tile('avis', '⭐', 'Ton avis', 'Aide-nous à améliorer SnapBook', 'main')}
       ${me.profile.is_admin ? tile('admin', '🛠️', 'Admin', 'Matchs, litiges, joueurs', 'main') : ''}
     </div>
     <h3 class="sec">🔴 Matchs en cours</h3>
     ${live.length ? live.map(duelRow).join('') : '<p class="muted center empty">Aucun match en cours pour l\'instant</p>'}`;
 }
 
-const OPEN = { messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
+const OPEN = { tournois: openTournaments, avis: openFeedback, messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
 $('#dash').addEventListener('click', async e => {
-  const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel]');
+  const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel],[data-tourn]');
   if (!t) return;
   if (guest) {
     const k = t.dataset.open;
@@ -1051,6 +1268,7 @@ $('#dash').addEventListener('click', async e => {
   if (t.dataset.open === 'push-later') { try { localStorage.setItem('snap_push_later', String(Date.now())); } catch { } return refreshDashboard(); }
   if (t.dataset.open) return OPEN[t.dataset.open]();
   if (t.dataset.live) return openLive(Number(t.dataset.live));
+  if (t.dataset.tourn) return openTournament(Number(t.dataset.tourn));
   t.disabled = true;
   try {
     if (t.dataset.accept) { await rpc('respond_duel', { p_duel: Number(t.dataset.accept), p_accept: true }); notify('duel', Number(t.dataset.accept)); openLive(Number(t.dataset.accept)); }
@@ -1236,7 +1454,7 @@ function openLive(id) {
     body.innerHTML = `
       <div class="scoreboard">
         <div class="sb-team">${av(nameA, 'lg')}<b>${esc(nameA)}</b></div>
-        <div class="sb-mid"><div class="sb-score"><span class="sa">${d.score_a}</span>-<span class="sbb">${d.score_b}</span></div><div class="sb-clock">0'</div><div class="sb-meta">${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</div></div>
+        <div class="sb-mid"><div class="sb-score"><span class="sa">${d.score_a}</span>-<span class="sbb">${d.score_b}</span></div><div class="sb-clock">0'</div><div class="sb-meta">${esc(d.console)} · ${esc(d.game)} · ${d.tournament_id ? '🏆 Tournoi' : 'mise ' + d.stake}</div></div>
         <div class="sb-team">${av(nameB, 'lg')}<b>${esc(nameB)}</b></div>
       </div>
       ${['live', 'dispute'].includes(d.status) ? `<div class="streams">${streamBox(d.player_a)}${streamBox(d.player_b)}</div><p class="check-line muted small center">Vérification des directs Twitch…</p>` : ''}
@@ -1340,7 +1558,7 @@ function openLive(id) {
       const key = [d.status, d.rep_a_a, d.rep_a_b, d.rep_b_a, d.rep_b_b, d.winner].join('|');
       if (key === reportKey) return; reportKey = key;
       if (d.status === 'finished') {
-        box.innerHTML = `<div class="final">${d.winner ? `🏆 Vainqueur : <b>${esc(pname(d.winner))}</b><br><small class="muted">${esc(pname(d.winner === d.player_a ? d.player_b : d.player_a))} doit ${d.stake} sous 48 h</small>` : '🤝 Match nul, personne ne paie'}</div>`;
+        box.innerHTML = `<div class="final">${d.winner ? `🏆 Vainqueur : <b>${esc(pname(d.winner))}</b><br><small class="muted">${d.tournament_id ? 'Qualifié pour la suite du tournoi 🏆' : esc(pname(d.winner === d.player_a ? d.player_b : d.player_a)) + ' doit ' + d.stake + ' sous 48 h'}</small>` : '🤝 Match nul, personne ne paie'}</div>`;
         return;
       }
       if (d.status === 'cancelled') { box.innerHTML = '<div class="info">Match annulé, personne ne paie.</div>'; return; }
@@ -1349,13 +1567,18 @@ function openLive(id) {
       const mineA = d.player_a === me.id;
       const myRep = mineA ? [d.rep_a_a, d.rep_a_b] : [d.rep_b_a, d.rep_b_b];
       const otherRep = mineA ? d.rep_b_a : d.rep_a_a;
-      if (myRep[0] != null) { box.innerHTML = `<div class="info">✅ Tu as envoyé le score ${myRep[0]} - ${myRep[1]}. ${otherRep == null ? "En attente de l'autre joueur…" : ''}</div>`; return; }
+      if (myRep[0] != null) {
+        const at = mineA ? d.rep_a_at : d.rep_b_at, left = at ? Math.max(0, new Date(at).getTime() + 2 * 3600e3 - Date.now()) : null;
+        const wait = otherRep == null ? `En attente de ${esc(mineA ? nameB : nameA)}…${left != null ? `<br><small class="muted">⏱️ S'il n'entre pas son score, le tien sera validé automatiquement ${left > 0 ? 'dans ' + Math.floor(left / 3600e3) + ' h ' + Math.ceil(left % 3600e3 / 60000) + ' min' : 'très bientôt'}.</small>` : ''}` : '';
+        box.innerHTML = `<div class="info">✅ Tu as envoyé le score ${myRep[0]} - ${myRep[1]}. ${wait}</div>`; return;
+      }
       const opp = players[mineA ? d.player_b : d.player_a] || {};
       box.innerHTML = `<div class="card pad"><b>🚨 Vérifie ton adversaire</b>
         <p class="muted small">À l'écran, son ID PSN doit être <b>${esc(opp.username || '?')}</b>. Si ce n'est pas le cas, signale-le : le match est suspendu et personne ne paie.</p>
         <button class="btn ghost danger flag">🚨 Ce n'est pas le bon joueur</button></div>
         <div class="card pad"><b>Match terminé sur la console ?</b>
-        <p class="muted small">Entre le score final et prends en photo l'écran de fin de match (avec les pseudos PSN). Si vous mettez le même score tous les deux, c'est validé automatiquement.</p>
+        <p class="muted small">Entre le score final et prends en photo l'écran de fin de match (avec les pseudos PSN). Si vous mettez le même score tous les deux, c'est validé automatiquement. Si ton adversaire ne répond pas sous 2 h, ton score est validé.</p>
+        <p class="muted small red">🚨 Faux score = avertissement de triche (retour au niveau 1). 2 avertissements = exclusion définitive.</p>
         <div class="score-in"><label>${esc(nameA)}<input type="number" min="0" max="99" inputmode="numeric" class="input ra" value="${d.score_a}"></label><span>-</span><label>${esc(nameB)}<input type="number" min="0" max="99" inputmode="numeric" class="input rb" value="${d.score_b}"></label></div>
         <label class="btn ghost file">📷 Photo de l'écran de fin<input type="file" accept="image/*" class="rp"></label>
         <img class="photo rprev hidden" alt="">
@@ -1378,6 +1601,7 @@ function openLive(id) {
           if (error) throw error;
           await rpc('report_result', { p_duel: id, p_a: parseInt($('.ra', box).value) || 0, p_b: parseInt($('.rb', box).value) || 0, p_proof: path });
           toast('Score envoyé ✅');
+          if (d.tournament_id) setTimeout(() => notify('tournament', d.tournament_id), 1500);
         } catch (err) { if (err?.message) toast('⚠️ ' + err.message); btn.disabled = false; btn.textContent = 'Valider le score'; }
       };
     }
@@ -1399,7 +1623,9 @@ function openLive(id) {
       box.innerHTML = `<div class="card pad admin"><b>🛠️ Contrôle du match (admin)</b>
         ${d.status === 'dispute' ? `<p class="small">${A} dit ${d.rep_a_a ?? '?'}-${d.rep_a_b ?? '?'} · ${B} dit ${d.rep_b_a ?? '?'}-${d.rep_b_b ?? '?'}</p>
           ${d.flagged_by ? `<p class="small red">🚨 Signalé par ${esc(pname(d.flagged_by))} : ${esc(d.flag_reason || '')}</p>` : ''}
-          <div class="ch-btns">${d.rep_a_proof ? `<button class="btn sm ghost" data-proof="${esc(d.rep_a_proof)}">📷 Photo ${A}</button>` : ''}${d.rep_b_proof ? `<button class="btn sm ghost" data-proof="${esc(d.rep_b_proof)}">📷 Photo ${B}</button>` : ''}</div>` : ''}
+          <div class="ch-btns">${d.rep_a_proof ? `<button class="btn sm ghost" data-proof="${esc(d.rep_a_proof)}">📷 Photo ${A}</button>` : ''}${d.rep_b_proof ? `<button class="btn sm ghost" data-proof="${esc(d.rep_b_proof)}">📷 Photo ${B}</button>` : ''}</div>
+          <div class="vods"><p class="muted small">🎥 Recherche des rediffusions Twitch…</p></div>
+          <p class="muted small">⚠️ Le joueur dont le score est faux recevra automatiquement un avertissement de triche.</p>` : ''}
         <div class="ctl-grid">
           <button data-ev="goal" data-side="a">⚽ But ${A}</button><button data-ev="goal" data-side="b">⚽ But ${B}</button>
           <button data-ev="yellow" data-side="a">🟨 ${A}</button><button data-ev="yellow" data-side="b">🟨 ${B}</button>
@@ -1412,6 +1638,7 @@ function openLive(id) {
         <div class="score-in"><label>${A}<input type="number" min="0" max="99" inputmode="numeric" class="input fa" value="${d.score_a}"></label><span>-</span><label>${B}<input type="number" min="0" max="99" inputmode="numeric" class="input fb" value="${d.score_b}"></label></div>
         <button class="btn finish">🏁 Terminer le match avec ce score</button>
         <button class="btn ghost danger cancel-m">Annuler le match (personne ne paie)</button></div>`;
+      if (d.status === 'dispute') loadVods($('.vods', box), id);
       const send = (kind, side, note) => rpc('admin_event', { p_duel: id, p_kind: kind, p_side: side || null, p_minute: Math.min(minute(), 120), p_note: note || null });
       $('.cm', box).onkeydown = e => { if (e.key === 'Enter') $('.send-cm', box).click(); };
       box.onclick = async e => {
@@ -1435,7 +1662,7 @@ function openLive(id) {
       drawClock(); drawReport(); drawAdmin();
     }
     function ended() {
-      const msg = d.status === 'cancelled' ? '❌ MATCH ANNULÉ' : d.winner ? `🏆 ${esc(pname(d.winner))} GAGNE !<small>+${d.stake} · ${d.score_a} - ${d.score_b}</small>` : `🤝 MATCH NUL<small>${d.score_a} - ${d.score_b}</small>`;
+      const msg = d.status === 'cancelled' ? '❌ MATCH ANNULÉ' : d.winner ? `🏆 ${esc(pname(d.winner))} GAGNE !<small>${d.tournament_id ? '🏆' : '+' + d.stake} · ${d.score_a} - ${d.score_b}</small>` : `🤝 MATCH NUL<small>${d.score_a} - ${d.score_b}</small>`;
       flash(msg, 5500);
       setTimeout(() => closeAll(), 6000);   // retour au tableau de bord
     }
@@ -1621,6 +1848,7 @@ function openProfile(uid) {
         ${p.twitch ? `<a class="badge" href="https://twitch.tv/${encodeURIComponent(p.twitch)}" target="_blank" rel="noopener">📺 twitch.tv/${esc(p.twitch)}</a>` : ''}
         ${p.invited_by ? `<p class="muted small">🤝 Invité par ${esc(pname(p.invited_by))}</p>` : ''}
         ${badge}
+        ${p.cheat_strikes ? `<span class="badge bad">🚨 ${p.cheat_strikes} avertissement${p.cheat_strikes > 1 ? 's' : ''} de triche</span>` : ''}
         ${trustBadge(tr)}
         <p class="muted small">✅ ${tr.on_time} paiement${tr.on_time > 1 ? 's' : ''} à l'heure · ⏱️ ${tr.late} retard${tr.late > 1 ? 's' : ''}</p>
         <div class="stats"><div><b>${st.played}</b><small>Matchs</small></div><div><b>${st.wins}</b><small>Victoires</small></div><div><b>${st.played ? Math.round(st.wins * 100 / st.played) : 0}%</b><small>Réussite</small></div><div><b class="${st.net > 0 ? 'pos' : st.net < 0 ? 'neg' : ''}">${st.net > 0 ? '+' : ''}${st.net}</b><small>Gains</small></div></div>
@@ -1751,22 +1979,25 @@ function openAdmin() {
   openWin('Admin', (body, win) => {
     const draw = async () => {
       await loadPlayers();
-      const [s, du, de, pi] = await Promise.all([
+      const [s, du, de, pi, fbq] = await Promise.all([
         sb.from('app_settings').select('invite_code').eq('id', 1).maybeSingle(),
         sb.from('duels').select('*').in('status', ['live', 'dispute']).order('created_at', { ascending: false }),
         sb.from('debts').select('*').in('status', ['open', 'declared']).order('due_at'),
-        sb.from('private_info').select('*')
+        sb.from('private_info').select('*'),
+        sb.from('feedback').select('*').neq('status', 'done').order('created_at', { ascending: false }).limit(50)
       ]);
+      const avis = fbq.data || [];
       const real = {}, selfie = {}; (pi.data || []).forEach(x => { real[x.id] = x.first_name + ' ' + x.last_name; selfie[x.id] = x.selfie_path; });
       const disputes = (du.data || []).filter(d => d.status === 'dispute'), live = (du.data || []).filter(d => d.status === 'live');
       const focused = document.activeElement && document.activeElement.classList.contains('a-code');
       if (focused) return;
       body.innerHTML = `
         <div class="card pad"><b>🔑 Code admin (permanent)</b><p class="muted small">Les membres créent leurs propres codes à usage unique dans Invitation.</p><div class="row-in"><input class="input a-code" maxlength="30" value="${esc(s.data?.invite_code || '')}" autocapitalize="characters"><button class="btn sm a-save">OK</button></div></div>
+        <h3 class="sec">⭐ Avis des membres (${avis.length})</h3>${avis.map(f => `<div class="card pad"><b>${{ avis: '💬 Avis', idee: '💡 Idée', bug: '🐞 Bug' }[f.category]}${f.rating ? ' · ' + '⭐'.repeat(f.rating) : ''}${f.status === 'new' ? ' <span class="unread">Nouveau</span>' : ''}</b><p style="white-space:pre-wrap">${esc(f.message)}</p><small class="muted">${esc(pname(f.user_id))} · ${ago(f.created_at)}</small><div class="ch-btns">${f.status === 'new' ? `<button class="btn sm ghost" data-fb="${f.id}" data-st="read">👀 Lu</button>` : ''}<button class="btn sm" data-fb="${f.id}" data-st="done">✅ Traité</button></div></div>`).join('') || '<p class="muted small">Aucun avis en attente</p>'}
         <h3 class="sec">⚖️ Litiges (${disputes.length})</h3>${disputes.map(duelRow).join('') || '<p class="muted small">Aucun litige</p>'}
         <h3 class="sec">🔴 Matchs en direct (${live.length})</h3><p class="muted small">Ouvre un match pour envoyer les buts, cartons et commentaires en direct.</p>${live.map(duelRow).join('') || '<p class="muted small">Aucun match</p>'}
         <h3 class="sec">💰 Dettes en cours</h3>${(de.data || []).map(x => `<div class="card pad"><b>${esc(pname(x.debtor))} → ${esc(pname(x.creditor))} : ${x.amount}</b><small class="muted">${x.status === 'declared' ? '⏳ Déclaré payé (' + esc(x.method) + ')' : isLate(x) ? '<span class="red">⚠️ En retard</span>' : 'reste ' + hoursLeft(x.due_at) + ' h'}</small>${x.status === 'declared' ? `<div class="ch-btns">${x.proof_path ? `<button class="btn sm ghost" data-proof="${esc(x.proof_path)}">🧾 Preuve</button>` : ''}<button class="btn sm" data-ok="${x.id}">✅ Valider</button><button class="btn sm ghost" data-ko="${x.id}">❌ Refuser</button></div>` : ''}</div>`).join('') || '<p class="muted small">Aucune dette</p>'}
-        <h3 class="sec">👥 Joueurs</h3>${Object.values(players).filter(p => p.id !== me.id).map(p => `<div class="p-row">${av(p.username)}<div class="p-txt"><b>${esc(p.username)}</b><small>${esc(real[p.id] || '')} · ${p.invited_by ? 'invité par ' + esc(pname(p.invited_by)) : 'code admin'} · ${p.is_banned ? '🚫 Exclu' + (p.banned_reason === 'impayé' ? ' (impayé)' : '') : 'Actif'}</small></div><button class="btn sm ghost" data-selfie="${esc(selfie[p.id] || '')}">🤳</button><button class="btn sm ${p.is_banned ? '' : 'ghost danger'}" data-ban="${p.id}" data-v="${!p.is_banned}">${p.is_banned ? 'Réintégrer' : 'Exclure'}</button></div>`).join('') || '<p class="muted small">Aucun joueur</p>'}`;
+        <h3 class="sec">👥 Joueurs</h3>${Object.values(players).filter(p => p.id !== me.id).map(p => `<div class="p-row">${av(p.username)}<div class="p-txt"><b>${esc(p.username)}</b><small>${esc(real[p.id] || '')} · ${p.invited_by ? 'invité par ' + esc(pname(p.invited_by)) : 'code admin'} · ${p.is_banned ? '🚫 Exclu' + (p.banned_reason === 'impayé' ? ' (impayé)' : p.banned_reason === 'triche' ? ' (triche)' : '') : 'Actif'}${p.cheat_strikes ? ' · 🚨 ' + p.cheat_strikes + ' avertissement' : ''}</small></div><button class="btn sm ghost" data-selfie="${esc(selfie[p.id] || '')}">🤳</button><button class="btn sm ${p.is_banned ? '' : 'ghost danger'}" data-ban="${p.id}" data-v="${!p.is_banned}">${p.is_banned ? 'Réintégrer' : 'Exclure'}</button></div>`).join('') || '<p class="muted small">Aucun joueur</p>'}`;
     };
     body.onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -1778,6 +2009,7 @@ function openAdmin() {
         if (b.classList.contains('a-save')) { await rpc('admin_set_invite', { p_code: $('.a-code', body).value }); toast('Code mis à jour ✅'); b.blur(); }
         else if (b.dataset.ok) { await rpc('confirm_payment', { p_debt: Number(b.dataset.ok), p_ok: true }); toast('Paiement validé ✅'); }
         else if (b.dataset.ko) { await rpc('confirm_payment', { p_debt: Number(b.dataset.ko), p_ok: false }); }
+        else if (b.dataset.fb) { await rpc('admin_feedback_status', { p_id: Number(b.dataset.fb), p_status: b.dataset.st }); }
         else if (b.dataset.ban) { const v = b.dataset.v === 'true'; if (!v || confirm('Exclure ce joueur ?')) await rpc('admin_ban', { p_user: b.dataset.ban, p_banned: v }); }
       } catch { }
       b.disabled = false; draw();
