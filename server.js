@@ -174,6 +174,39 @@ app.post('/api/notify', express.json({ limit: '2kb' }), async (req, res) => {
         msg = { title: `💬 ${await name(uid)}`, body: m.body.length > 120 ? m.body.slice(0, 120) + '…' : m.body, tag: 'msg-' + uid };
       }
     }
+    if (kind === 'tournament') {
+      const t = (await sbGet(`tournaments?id=eq.${id}&select=*`))[0];
+      const inT = t && (await sbGet(`tournament_players?tournament_id=eq.${id}&user_id=eq.${uid}&select=user_id`)).length;
+      if (!inT) return res.json({ ok: false });
+      const jobs = [];
+      if (t.status === 'finished' && !sentNotifs.has(`t:${id}:end`)) {
+        sentNotifs.set(`t:${id}:end`, Date.now());
+        const ps = await sbGet(`tournament_players?tournament_id=eq.${id}&select=user_id`);
+        const w = await name(t.winner);
+        ps.forEach(p => jobs.push(pushTo(p.user_id, { title: '🏁 Tournoi terminé', body: `${w} remporte « ${t.name} » ! Règle ta mise dans Comptes si tu as perdu.`, tag: 't-' + id, url: '/' })));
+      }
+      const pend = await sbGet(`duels?tournament_id=eq.${id}&status=eq.pending&select=id,player_a,player_b`);
+      for (const d of pend) {
+        if (sentNotifs.has(`t:duel:${d.id}`)) continue;
+        sentNotifs.set(`t:duel:${d.id}`, Date.now());
+        const [na, nb] = [await name(d.player_a), await name(d.player_b)];
+        jobs.push(pushTo(d.player_a, { title: '🏆 Match de tournoi prêt', body: `Contre ${nb} · « ${t.name} »`, tag: 'duel-' + d.id, url: '/' }));
+        jobs.push(pushTo(d.player_b, { title: '🏆 Match de tournoi prêt', body: `Contre ${na} · touche « Je suis prêt » dans SnapBook`, tag: 'duel-' + d.id, url: '/' }));
+      }
+      await Promise.all(jobs);
+      return res.json({ ok: true, sent: jobs.length > 0 });
+    }
+    if (kind === 'feedback') {
+      const f = (await sbGet(`feedback?user_id=eq.${uid}&select=id,category,message&order=created_at.desc&limit=1`))[0];
+      if (f && !sentNotifs.has(`fb:${f.id}`)) {
+        sentNotifs.set(`fb:${f.id}`, Date.now());
+        const admins = await sbGet('profiles?is_admin=eq.true&select=id');
+        const label = { avis: '💬 Nouvel avis', idee: '💡 Nouvelle idée', bug: '🐞 Bug signalé' }[f.category] || '⭐ Nouvel avis';
+        const who = await name(uid);
+        await Promise.all(admins.map(a => pushTo(a.id, { title: label, body: `${who} : ${f.message.slice(0, 100)}`, tag: 'fb', url: '/' })));
+      }
+      return res.json({ ok: true });
+    }
     if (!to || sentNotifs.has(key)) return res.json({ ok: true, sent: false });
     sentNotifs.set(key, Date.now());
     if (sentNotifs.size > 5000) sentNotifs.clear();
@@ -237,6 +270,50 @@ app.get('/api/twitch', async (req, res) => {
     res.json(data);
   } catch (e) {
     res.status(502).json({ enabled: true, error: e.message });
+  }
+});
+
+// ---------- Rediffusions Twitch d'un match (preuve vidéo pour les litiges) ----------
+const durSec = d => { const m = String(d || '').match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/) || []; return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); };
+const tParam = s => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}h${Math.floor(s % 3600 / 60)}m${s % 60}s`; };
+app.get('/api/vod', async (req, res) => {
+  if (!TWITCH_ID || !TWITCH_SECRET || !SB_SERVICE_KEY) return res.json({ enabled: false });
+  try {
+    const uid = await userFromToken(String(req.get('authorization') || '').replace(/^Bearer /, ''));
+    if (!uid) return res.status(401).json({ error: 'Connexion requise' });
+    const id = Number(req.query.duel);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Match inconnu' });
+    const d = (await sbGet(`duels?id=eq.${id}&select=*`))[0];
+    if (!d) return res.status(404).json({ error: 'Match introuvable' });
+    const meP = (await sbGet(`profiles?id=eq.${uid}&select=is_admin`))[0] || {};
+    if (!meP.is_admin && uid !== d.player_a && uid !== d.player_b) return res.status(403).json({ error: 'Accès refusé' });
+    const t = await twitchToken();
+    const tw = { headers: { 'Client-ID': TWITCH_ID, Authorization: 'Bearer ' + t } };
+    const out = [];
+    for (const side of ['a', 'b']) {
+      const pid = side === 'a' ? d.player_a : d.player_b;
+      const prof = (await sbGet(`profiles?id=eq.${pid}&select=username,twitch`))[0];
+      const entry = { side, username: prof?.username || '?', twitch: prof?.twitch || '', start: null, end: null };
+      out.push(entry);
+      if (!prof?.twitch || !d.started_at) continue;
+      const u = await (await fetch(`https://api.twitch.tv/helix/users?login=${encodeURIComponent(prof.twitch)}`, tw)).json();
+      const tid = u.data?.[0]?.id; if (!tid) continue;
+      const v = await (await fetch(`https://api.twitch.tv/helix/videos?user_id=${tid}&type=archive&first=20`, tw)).json();
+      const start = new Date(d.started_at).getTime();
+      const rep = d[`rep_${side}_at`] || d.ended_at;
+      for (const vid of v.data || []) {
+        const c = new Date(vid.created_at).getTime(), len = durSec(vid.duration) * 1000;
+        if (start >= c - 5 * 60000 && start <= c + len) {
+          entry.start = `https://www.twitch.tv/videos/${vid.id}?t=${tParam((start - c) / 1000)}`;
+          if (rep) { const r = new Date(rep).getTime(); if (r <= c + len + 60000) entry.end = `https://www.twitch.tv/videos/${vid.id}?t=${tParam((r - c) / 1000 - 180)}`; }
+          break;
+        }
+      }
+    }
+    res.json({ enabled: true, vods: out });
+  } catch (e) {
+    console.error('VOD :', e.message);
+    res.status(502).json({ error: 'Twitch ne répond pas' });
   }
 });
 
