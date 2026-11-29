@@ -205,6 +205,27 @@ select.input{appearance:none;-webkit-appearance:none}
 .st-table td.tm{text-align:left;display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap;overflow:hidden;max-width:150px}
 .st-table td.pts{font-weight:900;color:var(--acc)}
 .st-table td.pos{color:var(--muted);font-weight:700;width:24px}
+.rules{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
+.rules summary{font-weight:700;cursor:pointer}
+.rules-txt{margin-top:10px;font-size:13px;line-height:1.5;color:#cfe3d6}
+.rules-txt li{margin:4px 0 4px 18px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}
+.check input{width:22px;height:22px;flex-shrink:0;accent-color:var(--acc)}
+.trust{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;margin-top:6px;border:1px solid}
+.trust.l1{color:#ffd23f;border-color:rgba(255,210,63,.45);background:rgba(255,210,63,.08)}
+.trust.l2{color:#00c2ff;border-color:rgba(0,194,255,.45);background:rgba(0,194,255,.08)}
+.trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
+.trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
+.alert.click{cursor:pointer;display:block;width:100%;text-align:left;color:#ffb3ba;font-family:inherit}
+.pp-btn{display:block;text-align:center;text-decoration:none;background:#0070e0;color:#fff;font-weight:800;padding:15px;border-radius:14px;font-size:16px}
+.copy-row{display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.copy-row span{flex:1;word-break:break-all}
+.shame{border:2px solid var(--red);border-radius:var(--r);overflow:hidden;background:linear-gradient(180deg,#2a0a0f,#140608)}
+.shame-band{background:var(--red);color:#fff;font-weight:900;text-align:center;padding:8px;letter-spacing:1px;font-size:14px}
+.shame-body{display:flex;gap:14px;align-items:center;padding:14px}
+.shame-body .av{filter:grayscale(1);border:3px solid var(--red)}
+.shame-name{font-size:22px;font-weight:900}
+.shame p{margin-top:4px;font-size:14px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:#eef7f1;color:#07120c;padding:13px 18px;border-radius:14px;font-weight:700;z-index:100;max-width:92%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14px}
 </style>
 </head>
@@ -232,6 +253,8 @@ select.input{appearance:none;-webkit-appearance:none}
     <label class="pick"><input type="file" accept="image/*" id="su-avatar"><img class="hidden" alt=""><span>🖼️<b>Photo de profil</b><small>Visible par tous</small></span></label>
     <label class="pick"><input type="file" accept="image/*" capture="user" id="su-selfie"><img class="hidden" alt=""><span>🤳<b>Photo de sécurité</b><small>Selfie de ton visage, visible par l'admin seulement</small></span></label>
   </div>
+  <details class="rules"><summary>📜 Lire le règlement SnapBook</summary><div class="rules-txt"></div></details>
+  <label class="check"><input type="checkbox" id="su-rules"> J'accepte le règlement et je m'engage à payer mes dettes sous 48 h</label>
   <p class="muted small">🔒 Prénom, nom et photo de sécurité : visibles par l'admin seulement. L'ID PSN et le Twitch ne pourront plus être modifiés. Pendant chaque match, ton adversaire vérifie que ton ID PSN est bien celui affiché à l'écran.</p>
   <button id="su-btn" class="btn">C'est parti ⚽</button>
   <button id="su-out" class="link">Se déconnecter</button>
@@ -255,7 +278,7 @@ const cfg = window.SNAPBOOK_CONFIG || {};
 const MATCH_SECONDS = 12 * 60;            // durée réelle d'un match FIFA (2 x 6 min)
 const CONSOLES = ['PS4', 'PS5'];
 const GAMES = ['FIFA 26', 'FIFA 27'];
-const METHODS = ['Liquide', 'Virement', 'Wero', 'PayPal', 'Autre'];
+const METHODS = ['Virement', 'Liquide'];
 
 let sb, me = null, players = {}, byName = {}, windows = [], channel = null, booting = false;
 const listeners = new Set();
@@ -318,6 +341,78 @@ function streamBox(uid) {
   return `<div class="stream" data-ch="${esc(ch)}"><div class="st-head"><b>${esc(p.username || '?')}</b><span class="st-status"></span></div>${player}<div class="st-psn">PSN attendu : <b>${esc(p.username || '?')}</b></div></div>`;
 }
 
+// ======================= RÈGLEMENT & CONFIANCE =======================
+const RULES_HTML = `<ul>
+  <li><b>Paiement sous 48 h</b> : le perdant paie la mise au gagnant dans les 48 h, et envoie la preuve dans l'app.</li>
+  <li><b>Pas de paiement = pas de jeu</b> : tant qu'une dette n'est pas réglée, impossible de lancer ou d'accepter un duel.</li>
+  <li><b>Retard</b> : après 48 h, un badge rouge apparaît sur ton profil, visible par tout le groupe.</li>
+  <li><b>15 jours de retard = exclusion définitive</b> : ton nom et ta photo s'affichent dans la liste « Mauvais payeurs », visible par tous les membres. Ton ID PSN et ton Twitch restent bloqués : impossible de revenir.</li>
+  <li><b>Parrain responsable</b> : si ton invité est exclu pour impayé, tu redescends au niveau 1 pendant 30 jours et tu ne peux plus inviter tant qu'il n'a pas payé.</li>
+  <li><b>Niveaux de confiance</b> : niveau 1 (mise max 5), 2 (20), 3 (50). Paie à l'heure et joue pour monter. 3 retards = retour au niveau 1.</li>
+  <li><b>Niveau 4 « VIP crédit »</b> (15 paiements à l'heure, 20 matchs, 0 retard) : tu peux choisir une date de remboursement jusqu'à 1 mois après le match et continuer à jouer. <b>Date dépassée = exclusion définitive immédiate.</b></li>
+  <li><b>Honnêteté</b> : ton ID PSN doit être celui affiché dans FIFA, et le direct Twitch doit être lancé pendant le duel. Toute triche = exclusion.</li>
+  <li><b>Entre amis</b> : SnapBook ne garde jamais d'argent. Les paiements se font directement entre joueurs, sous leur responsabilité.</li>
+</ul>`;
+document.querySelectorAll('.rules-txt').forEach(e => e.innerHTML = RULES_HTML);
+const TRUST = { 0: ['🚫', 'Exclu'], 1: ['🟡', 'Nouveau'], 2: ['🔵', 'Fiable'], 3: ['🟢', 'Confirmé'], 4: ['💎', 'VIP crédit'] };
+async function getTrust(uid) {
+  const { data } = await sb.rpc('trust_info', { p_user: uid });
+  return (data && data[0]) || { level: 1, max_stake: 5, on_time: 0, late: 0, played: 0, overdue_days: 0, parrain_penalty: false };
+}
+function trustBadge(t) {
+  if (t.level === 0) return `<span class="trust l0">🚫 Exclu définitivement</span>`;
+  if (t.parrain_penalty) return `<span class="trust l0">⚠️ Niveau 1 · sanction parrain (invité exclu)</span>`;
+  if (t.overdue_days > 0) return `<span class="trust l0">🚨 Dette en retard de ${t.overdue_days} j · exclusion à 15 j</span>`;
+  if (t.level === 4) return `<span class="trust l3">💎 Niveau 4 · VIP crédit · mise max 50</span>`;
+  if (t.overdue_days > 0 || (t.late && t.level === 1 && t.late >= 3)) return `<span class="trust l0">⚠️ Niveau ${t.level} · ${TRUST[t.level][1]} · mise max ${t.max_stake}</span>`;
+  const [ic, nm] = TRUST[t.level] || TRUST[1];
+  return `<span class="trust l${t.level}">${ic} Niveau ${t.level} · ${nm} · mise max ${t.max_stake}</span>`;
+}
+const hasPay = p => !!(p && (p.has_iban || p.accept_cash));
+function openRules(force) {
+  if (windows.some(w => w.key === 'rules')) return;
+  openWin('Règlement', (body, win) => {
+    body.innerHTML = `<div class="card pad"><b>📜 Règlement SnapBook</b><div class="rules-txt">${RULES_HTML}</div></div>
+      ${force ? `<label class="check"><input type="checkbox" class="r-ok"> J'accepte le règlement et je m'engage à payer mes dettes sous 48 h</label>
+      <button class="btn r-btn">Valider</button>` : ''}`;
+    const b = $('.r-btn', body);
+    if (b) b.onclick = async () => {
+      if (!$('.r-ok', body).checked) return toast('Coche la case pour accepter');
+      b.disabled = true;
+      try { await rpc('accept_rules'); await loadPlayers(); toast('Règlement accepté ✅'); closeWin(win); } catch { b.disabled = false; }
+    };
+  }, 'rules');
+}
+
+// ======================= MAUVAIS PAYEURS =======================
+function openShame() {
+  openWin('Mauvais payeurs', async body => {
+    body.innerHTML = '<p class="muted center pad">Chargement…</p>';
+    try { await sb.rpc('apply_sanctions'); } catch { }
+    await loadPlayers();
+    const { data } = await sb.from('debts').select('*').eq('status', 'open').lt('due_at', new Date().toISOString()).order('due_at');
+    const late = data || [];
+    const banned = Object.values(players).filter(p => p.is_banned && p.banned_reason === 'impayé');
+    const days = d => Math.floor((Date.now() - new Date(d)) / 864e5);
+    const owed = uid => late.filter(x => x.debtor === uid);
+    body.innerHTML = `
+      <div class="info">Liste visible uniquement par les membres de SnapBook. Règle tes dettes à temps pour ne jamais y apparaître.</div>
+      <h3 class="sec">🚫 Exclus définitivement (${banned.length})</h3>
+      ${banned.map(p => {
+        const ds = owed(p.id), total = ds.reduce((s, x) => s + x.amount, 0);
+        return `<div class="shame">
+          <div class="shame-band">🚫 MAUVAIS PAYEUR · EXCLU</div>
+          <div class="shame-body">${av(p.username, 'xl')}
+            <div><b class="shame-name">${esc(p.username)}</b>
+              <p>Doit <b class="red">${total || '?'} €</b>${ds.length ? ' à ' + esc([...new Set(ds.map(x => pname(x.creditor)))].join(', ')) : ''}</p>
+              <p class="muted small">Exclu le ${p.banned_at ? new Date(p.banned_at).toLocaleDateString('fr-FR') : '?'}${ds[0] ? ' · ' + days(ds[0].due_at) + ' jours de retard' : ''}${p.invited_by ? ' · invité par ' + esc(pname(p.invited_by)) : ''}</p></div></div></div>`;
+      }).join('') || '<p class="muted small">Aucun exclu. 👏</p>'}
+      <h3 class="sec">⏳ En retard, bientôt exclus</h3>
+      ${late.filter(x => !players[x.debtor]?.is_banned).map(x => `<div class="card pad"><div class="d-top">${av(pname(x.debtor))}<div><b>${esc(pname(x.debtor))} doit ${x.amount} à ${esc(pname(x.creditor))}</b>
+        <small class="red">${days(x.due_at)} jour${days(x.due_at) > 1 ? 's' : ''} de retard · ${x.is_credit ? 'crédit non remboursé : exclusion imminente' : 'exclusion dans ' + Math.max(0, 15 - days(x.due_at)) + ' j'}</small></div></div></div>`).join('') || '<p class="muted small">Personne en retard ✅</p>'}`;
+  });
+}
+
 // ======================= FENÊTRES =======================
 function openWin(title, render, key) {
   const w = document.createElement('div'); w.className = 'win';
@@ -369,6 +464,7 @@ async function onSession(session) {
     me.profile = data;
     await loadPlayers();
     show('app'); startRealtime(); renderDashboard();
+    if (!me.profile.rules_accepted_at) setTimeout(() => openRules(true), 400);
     const refreshFoot = async () => { await loadFoot(true); const slot = $('.foot-slot'); if (slot) slot.innerHTML = footStripHTML(footData); };
     refreshFoot(); if (!window._footTimer) window._footTimer = setInterval(refreshFoot, 60000);
   } finally { booting = false; }
@@ -401,13 +497,14 @@ $('#su-btn').onclick = async e => {
   if (!$('#su-twitch').value.trim()) return toast('Pseudo Twitch obligatoire');
   if (!signupFiles.avatar) return toast('🖼️ Ajoute ta photo de profil');
   if (!signupFiles.selfie) return toast('🤳 Ajoute ta photo de sécurité');
+  if (!$('#su-rules').checked) return toast('📜 Tu dois accepter le règlement');
   btn.disabled = true; btn.textContent = 'Inscription…';
   try {
     const avatar = await uploadPhoto('avatars', signupFiles.avatar, 'avatar', 600);
     const selfie = await uploadPhoto('security', signupFiles.selfie, 'selfie', 1200);
     await rpc('create_profile', {
       p_code: $('#su-code').value, p_first: $('#su-first').value, p_last: $('#su-last').value,
-      p_psn: $('#su-psn').value, p_twitch: $('#su-twitch').value, p_avatar: avatar, p_selfie: selfie
+      p_psn: $('#su-psn').value, p_twitch: $('#su-twitch').value, p_avatar: avatar, p_selfie: selfie, p_rules: true
     });
     me = null; const { data: { session } } = await sb.auth.getSession(); await onSession(session);
     toast('Bienvenue sur SnapBook ⚽');
@@ -468,12 +565,18 @@ function onDuel(d) {
 const refreshDashboard = debounce(() => renderDashboard(), 150);
 function tile(key, ic, title, sub, cls = '') { return `<button class="tile ${cls}" data-open="${key}"><span class="ic">${ic}</span><b>${title}</b><small>${sub}</small></button>`; }
 
+let lastSanction = 0;
 async function renderDashboard() {
   if (!me?.profile) return;
-  const [dr, br] = await Promise.all([
+  if (Date.now() - lastSanction > 60000) { lastSanction = Date.now(); try { const { data } = await sb.rpc('apply_sanctions'); if (data > 0) await loadPlayers(); } catch { } }
+  const filleuls = Object.values(players).filter(p => p.invited_by === me.id).map(p => p.id);
+  const [dr, br, tr, fr] = await Promise.all([
     sb.from('duels').select('*').in('status', ['pending', 'live', 'dispute']).order('created_at', { ascending: false }),
-    sb.from('debts').select('*').in('status', ['open', 'declared']).or(`debtor.eq.${me.id},creditor.eq.${me.id}`)
+    sb.from('debts').select('*').in('status', ['open', 'declared']).or(`debtor.eq.${me.id},creditor.eq.${me.id}`),
+    getTrust(me.id),
+    filleuls.length ? sb.from('debts').select('*').eq('status', 'open').lt('due_at', new Date().toISOString()).in('debtor', filleuls) : Promise.resolve({ data: [] })
   ]);
+  const myTrust = tr, lateFilleuls = fr.data || [];
   const duels = dr.data || [], debts = br.data || [];
   duels.forEach(d => lastStatus[d.id] = d.status);
   const iOwe = debts.filter(x => x.debtor === me.id).reduce((s, x) => s + x.amount, 0);
@@ -486,12 +589,15 @@ async function renderDashboard() {
   const live = duels.filter(d => d.status !== 'pending');
 
   $('#dash').innerHTML = `
-    <section class="hero"><div><small class="muted">Salut 👋</small><h1>${esc(me.profile.username)}</h1></div>${av(me.profile.username, 'lg')}</section>
+    <section class="hero"><div><small class="muted">Salut 👋</small><h1>${esc(me.profile.username)}</h1>${trustBadge(myTrust)}</div>${av(me.profile.username, 'lg')}</section>
+    ${!hasPay(me.profile) ? '<button class="alert click" data-open="settings">💳 <b>Ajoute ton IBAN ou accepte les espèces</b> dans Paramètres pour pouvoir jouer. Touche ici.</button>' : ''}
+    ${debts.filter(x => x.debtor === me.id && x.status === 'open').map(x => `<button class="alert click" data-open="accounts">${isLate(x) ? '🚨' : x.is_credit ? '💎' : '⏰'} Tu dois <b>${x.amount}</b> à ${esc(pname(x.creditor))} · ${isLate(x) ? `<b>EN RETARD de ${Math.floor((Date.now() - new Date(x.due_at)) / 864e5)} j</b> · exclusion à 15 j` : x.is_credit ? `crédit jusqu'au <b>${new Date(x.due_at).toLocaleDateString('fr-FR')}</b> · date dépassée = exclusion` : 'il te reste <b>' + hoursLeft(x.due_at) + ' h</b>'}. Touche pour payer.</button>`).join('')}
+    ${lateFilleuls.map(x => `<div class="alert">👥 Ton invité <b>${esc(pname(x.debtor))}</b> doit ${x.amount} à ${esc(pname(x.creditor))} et il est en retard. Tant qu'il n'a pas payé, tu ne peux plus inviter personne.</div>`).join('')}
     <div class="money">
       <button class="m-card ${iOwe ? 'neg' : ''}" data-open="accounts"><small>Tu dois</small><b>${iOwe}</b></button>
       <button class="m-card ${owedMe ? 'pos' : ''}" data-open="accounts"><small>On te doit</small><b>${owedMe}</b></button>
     </div>
-    ${late ? '<div class="alert">⚠️ Tu as une dette <b>en retard</b>. Tout le groupe le voit sur ton profil.</div>' : blocked ? '<div class="alert">💸 Règle ta dette (onglet Comptes) pour pouvoir rejouer.</div>' : ''}
+    ${late ? '<div class="alert">⚠️ Tu as une dette <b>en retard</b> : tout le groupe le voit sur ton profil. Après 7 jours, ton compte est suspendu.</div>' : blocked ? '<div class="alert">💸 Règle ta dette pour pouvoir rejouer.</div>' : ''}
     ${myLive ? `<button class="resume" data-live="${myLive.id}">🔴 Mon match vs ${esc(pname(myLive.player_a === me.id ? myLive.player_b : myLive.player_a))}<span>Reprendre ›</span></button>` : ''}
     ${received.map(d => `<div class="challenge"><div>${av(pname(d.player_a))}<div><b>${esc(pname(d.player_a))} te défie ! ⚔️</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm" data-accept="${d.id}">✅ Accepter</button><button class="btn sm ghost" data-decline="${d.id}">Refuser</button></div></div>`).join('')}
     ${sent.map(d => `<div class="challenge" style="border-color:var(--line)"><div>${av(pname(d.player_b))}<div><b>En attente de ${esc(pname(d.player_b))}…</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm ghost" data-cancel="${d.id}">Annuler le défi</button></div></div>`).join('')}
@@ -503,13 +609,14 @@ async function renderDashboard() {
       ${tile('ranking', '🏆', 'Classement', 'Les meilleurs joueurs')}
       ${tile('accounts', '💰', 'Comptes', 'Qui doit quoi')}
       ${tile('settings', '⚙️', 'Paramètres', 'Mon compte')}
+      ${tile('shame', '🚫', 'Mauvais payeurs', 'Exclus et retards', 'main')}
       ${me.profile.is_admin ? tile('admin', '🛠️', 'Admin', 'Matchs, litiges, joueurs', 'main') : ''}
     </div>
     <h3 class="sec">🔴 Matchs en cours</h3>
     ${live.length ? live.map(duelRow).join('') : '<p class="muted center empty">Aucun match en cours pour l\'instant</p>'}`;
 }
 
-const OPEN = { foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
+const OPEN = { shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
 $('#dash').addEventListener('click', async e => {
   const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel]');
   if (!t) return;
@@ -636,8 +743,8 @@ function openGame() {
 // ======================= DUEL : console, jeu, mise =======================
 function openDuel(uid) {
   const p = players[uid]; if (!p) return;
-  let consoleSel = 'PS5', game = 'FIFA 26', stake = 10;
-  openWin('Duel', (body, win) => {
+  let consoleSel = 'PS5', game = 'FIFA 26', stake = 5, maxStake = 5;
+  openWin('Duel', async (body, win) => {
     const chips = (group, list, sel) => `<div class="chips" data-group="${group}">${list.map(v => `<button class="chip ${v === sel ? 'on' : ''}" data-v="${v}">${v}</button>`).join('')}</div>`;
     body.innerHTML = `
       <div class="vs"><div>${av(me.profile.username, 'lg')}<b>${esc(me.profile.username)}</b></div><div class="vs-txt">VS</div><div>${av(p.username, 'lg')}<b>${esc(p.username)}</b></div></div>
@@ -646,9 +753,17 @@ function openDuel(uid) {
       <p class="lbl">Mise</p>
       <div class="stake"><button class="st-btn" data-d="-1">−</button><div class="st-val"><span class="st-n">${stake}</span><small>min 2 · max 50</small></div><button class="st-btn" data-d="1">+</button></div>
       <div class="quick">${[2, 5, 10, 20, 50].map(v => `<button data-q="${v}">${v}</button>`).join('')}</div>
+      <p class="muted small center max-info">Calcul de la mise max…</p>
       <button class="btn big launch" style="margin-top:8px">🚀 Lancer</button>
       <p class="muted small center">${esc(p.username)} doit accepter le défi. Le perdant paie la mise au gagnant sous 48 h.</p>`;
-    const setStake = v => { stake = Math.min(50, Math.max(2, v)); $('.st-n', body).textContent = stake; };
+    const setStake = v => {
+      if (v > maxStake) toast(`Mise max entre vous : ${maxStake} (niveau de confiance)`);
+      stake = Math.min(maxStake, Math.max(2, v)); $('.st-n', body).textContent = stake;
+    };
+    try { const { data } = await sb.rpc('max_stake_between', { p_a: me.id, p_b: uid }); if (data) maxStake = data; } catch { }
+    $('.max-info', body).innerHTML = `🛡️ Mise max entre vous : <b>${maxStake}</b> (selon vos niveaux de confiance)`;
+    body.querySelectorAll('[data-q]').forEach(b => { if (Number(b.dataset.q) > maxStake) b.style.opacity = .35; });
+    setStake(Math.min(stake, maxStake));
     body.onclick = async e => {
       const chip = e.target.closest('.chip');
       if (chip) {
@@ -918,8 +1033,11 @@ function openAccounts() {
       const owed = all.filter(x => x.creditor === me.id && x.status !== 'paid');
       const hist = all.filter(x => x.status === 'paid').slice(0, 30);
       const sum = l => l.reduce((s, x) => s + x.amount, 0);
+      const myLevel = (await getTrust(me.id)).level;
       const due = x => isLate(x) ? '<span class="red">⚠️ En retard</span>' : `reste ${hoursLeft(x.due_at)} h pour payer`;
-      const oweCard = x => `<div class="card pad"><div class="d-top">${av(pname(x.creditor))}<div><b>Tu dois ${x.amount} à ${esc(pname(x.creditor))}</b><small>${x.status === 'declared' ? `⏳ En attente de sa confirmation (${esc(x.method)})` : due(x)}</small></div></div>${x.status === 'open' ? `<button class="btn" data-pay="${x.id}">💸 J'ai payé</button>` : ''}</div>`;
+      const oweCard = x => `<div class="card pad"><div class="d-top">${av(pname(x.creditor))}<div><b>Tu dois ${x.amount} à ${esc(pname(x.creditor))}</b><small>${x.status === 'declared' ? `⏳ En attente de sa confirmation (${esc(x.method)})` : x.is_credit && !isLate(x) ? `💎 Crédit jusqu'au ${new Date(x.due_at).toLocaleDateString('fr-FR')} · date dépassée = exclusion définitive` : due(x)}</small></div></div>
+        ${x.status === 'open' ? `<button class="btn" data-pay="${x.id}">💸 J'ai payé</button>` : ''}
+        ${x.status === 'open' && !x.is_credit && !isLate(x) && myLevel === 4 ? `<button class="btn ghost" data-credit="${x.id}">💎 Payer à crédit (choisir une date, 1 mois max)</button>` : ''}</div>`;
       const owedCard = x => `<div class="card pad"><div class="d-top">${av(pname(x.debtor))}<div><b>${x.status === 'declared' ? `${esc(pname(x.debtor))} dit t'avoir payé ${x.amount}` : `${esc(pname(x.debtor))} te doit ${x.amount}`}</b><small>${x.status === 'declared' ? 'via ' + esc(x.method) : due(x)}</small></div></div>
         <div class="ch-btns">${x.proof_path ? `<button class="btn sm ghost" data-proof="${esc(x.proof_path)}">🧾 Voir la preuve</button>` : ''}
         ${x.status === 'declared' ? `<button class="btn sm" data-ok="${x.id}">✅ Reçu</button><button class="btn sm ghost" data-ko="${x.id}">❌ Pas reçu</button>` : `<button class="btn sm ghost" data-ok="${x.id}">✅ Reçu en main propre</button>`}</div></div>`;
@@ -931,8 +1049,9 @@ function openAccounts() {
       body._debts = all;
     };
     body.onclick = async e => {
-      const b = e.target.closest('[data-pay],[data-ok],[data-ko],[data-proof]'); if (!b) return;
+      const b = e.target.closest('[data-pay],[data-ok],[data-ko],[data-proof],[data-credit]'); if (!b) return;
       if (b.dataset.proof) return openProof(b.dataset.proof);
+      if (b.dataset.credit) return openCredit((body._debts || []).find(x => x.id === Number(b.dataset.credit)));
       if (b.dataset.pay) return openPay((body._debts || []).find(x => x.id === Number(b.dataset.pay)));
       b.disabled = true;
       try {
@@ -948,22 +1067,33 @@ function openAccounts() {
 
 function openPay(x) {
   if (!x) return;
-  let method = 'Wero', file = null;
+  const cr = players[x.creditor] || {};
+  let method = cr.has_iban ? 'Virement' : 'Liquide', file = null;
   openWin('Paiement', (body, win) => {
     body.innerHTML = `<div class="card pad">
-      <div class="d-top">${av(pname(x.creditor))}<div><b>Tu paies ${x.amount} à ${esc(pname(x.creditor))}</b><small>Paie-le d'abord, puis envoie la preuve ici</small></div></div>
+      <div class="d-top">${av(pname(x.creditor))}<div><b>Tu paies ${x.amount} à ${esc(pname(x.creditor))}</b><small>1. Paie-le · 2. Envoie la preuve ici</small></div></div>
+      ${cr.has_iban ? `<div class="copy-row"><span class="iban-txt">🏦 IBAN : chargement…</span><button class="btn sm ghost cp-iban">Copier</button></div>` : ''}
+      ${cr.accept_cash ? '<p class="small">💵 Accepte les <b>espèces</b> en main propre (choisis « Espèces » ci-dessous, il confirmera à réception).</p>' : ''}
+      ${!cr.has_iban && !cr.accept_cash ? '<p class="muted small">Ce joueur n\'a pas encore indiqué de moyen de paiement : demande-lui directement.</p>' : ''}
       <p class="lbl">Comment as-tu payé ?</p>
-      <div class="chips">${METHODS.map(m => `<button class="chip ${m === method ? 'on' : ''}" data-v="${m}">${m}</button>`).join('')}</div>
+      <div class="chips">${METHODS.map(m => `<button class="chip ${m === method ? 'on' : ''}" data-v="${m}">${m === 'Liquide' ? '💵 Espèces' : '🏦 Virement'}</button>`).join('')}</div>
       <p class="lbl">Preuve (capture d'écran du paiement)</p>
       <label class="btn ghost file">📷 Ajouter la capture<input type="file" accept="image/*" class="pf"></label>
       <img class="photo prev hidden" alt="">
-      <p class="info cash hidden">💵 En liquide, pas besoin de capture : ${esc(pname(x.creditor))} devra confirmer qu'il a reçu l'argent.</p>
+      <p class="info cash hidden">💵 En espèces, pas besoin de capture : ${esc(pname(x.creditor))} devra confirmer qu'il a reçu l'argent.</p>
       <button class="btn send-pay">Envoyer la preuve</button></div>`;
+    let iban = '';
+    if (cr.has_iban) sb.from('pay_private').select('iban').eq('id', x.creditor).maybeSingle().then(({ data }) => {
+      iban = data?.iban || ''; const t = $('.iban-txt', body);
+      if (t) t.textContent = iban ? '🏦 IBAN : ' + iban.replace(/(.{4})/g, '$1 ').trim() + ' (' + pname(x.creditor) + ')' : '🏦 IBAN indisponible';
+    });
+    const ci = $('.cp-iban', body); if (ci) ci.onclick = async () => { if (!iban) return; try { await navigator.clipboard.writeText(iban); toast('IBAN copié ✅'); } catch { toast(iban); } };
     body.onclick = e => {
       const c = e.target.closest('.chip'); if (!c) return;
       method = c.dataset.v; body.querySelectorAll('.chip').forEach(z => z.classList.toggle('on', z === c));
       $('.cash', body).classList.toggle('hidden', method !== 'Liquide');
     };
+    $('.cash', body).classList.toggle('hidden', method !== 'Liquide');
     $('.pf', body).onchange = e => {
       file = e.target.files[0] || null;
       const p = $('.prev', body); if (file) { p.src = URL.createObjectURL(file); p.classList.remove('hidden'); }
@@ -983,6 +1113,24 @@ function openPay(x) {
         toast(`Envoyé ✅ ${pname(x.creditor)} doit maintenant confirmer`, 4500);
         closeWin(win);
       } catch (err) { if (err?.message) toast('⚠️ ' + err.message); btn.disabled = false; btn.textContent = 'Envoyer la preuve'; }
+    };
+  });
+}
+
+function openCredit(x) {
+  if (!x) return;
+  const max = new Date(new Date(x.created_at).getTime() + 30 * 864e5), min = new Date();
+  const iso = d => d.toISOString().slice(0, 10);
+  openWin('Paiement à crédit', (body, win) => {
+    body.innerHTML = `<div class="card pad"><b>💎 Tu dois ${x.amount} à ${esc(pname(x.creditor))}</b>
+      <p class="small">Choisis la date à laquelle tu rembourseras (au plus tard le <b>${max.toLocaleDateString('fr-FR')}</b>). Tu pourras continuer à jouer d'ici là.</p>
+      <div class="alert">⚠️ Si tu ne paies pas à cette date, tu es <b>exclu définitivement</b> et tu apparais dans la liste des mauvais payeurs. La date ne peut plus être changée.</div>
+      <input type="date" class="input cd" min="${iso(min)}" max="${iso(max)}" value="${iso(new Date(Math.min(max, Date.now() + 7 * 864e5)))}">
+      <button class="btn cd-ok">Je m'engage à payer à cette date</button></div>`;
+    $('.cd-ok', body).onclick = async e => {
+      if (!confirm('Confirmer ? Date dépassée = exclusion définitive.')) return;
+      e.target.disabled = true;
+      try { await rpc('set_credit_date', { p_debt: x.id, p_date: $('.cd', body).value }); toast('Crédit validé 💎'); closeWin(win); } catch { e.target.disabled = false; }
     };
   });
 }
@@ -1021,7 +1169,8 @@ function openProfile(uid) {
   openWin('Profil', async body => {
     const p = players[uid]; if (!p) { body.innerHTML = '<p class="muted center">Joueur introuvable</p>'; return; }
     body.innerHTML = '<p class="muted center">Chargement…</p>';
-    const [lb, dbt, hist] = await Promise.all([
+    const [tr, lb, dbt, hist] = await Promise.all([
+      getTrust(uid),
       sb.rpc('get_leaderboard', { p_since: null }),
       sb.from('debts').select('*').eq('debtor', uid),
       sb.from('duels').select('*').eq('status', 'finished').or(`player_a.eq.${uid},player_b.eq.${uid}`).order('ended_at', { ascending: false }).limit(10)
@@ -1040,6 +1189,8 @@ function openProfile(uid) {
         ${p.twitch ? `<a class="badge" href="https://twitch.tv/${encodeURIComponent(p.twitch)}" target="_blank" rel="noopener">📺 twitch.tv/${esc(p.twitch)}</a>` : ''}
         ${p.invited_by ? `<p class="muted small">🤝 Invité par ${esc(pname(p.invited_by))}</p>` : ''}
         ${badge}
+        ${trustBadge(tr)}
+        <p class="muted small">✅ ${tr.on_time} paiement${tr.on_time > 1 ? 's' : ''} à l'heure · ⏱️ ${tr.late} retard${tr.late > 1 ? 's' : ''}</p>
         <div class="stats"><div><b>${st.played}</b><small>Matchs</small></div><div><b>${st.wins}</b><small>Victoires</small></div><div><b>${st.played ? Math.round(st.wins * 100 / st.played) : 0}%</b><small>Réussite</small></div><div><b class="${st.net > 0 ? 'pos' : st.net < 0 ? 'neg' : ''}">${st.net > 0 ? '+' : ''}${st.net}</b><small>Gains</small></div></div>
         ${uid !== me.id && !p.is_banned ? '<button class="btn big challenge-btn">⚔️ Défier</button>' : ''}
       </div>
@@ -1102,6 +1253,13 @@ function openSettings() {
         <p class="lbl" style="align-self:flex-start">ID PSN 🔒</p><input class="input" value="${esc(p.username)}" disabled>
         <p class="lbl" style="align-self:flex-start">Twitch 🔒</p><input class="input" value="${esc(p.twitch || '')}" disabled>
         <p class="muted small">L'ID PSN, le Twitch et la photo de sécurité sont verrouillés pour éviter la triche. En cas d'erreur, demande à l'admin.</p></div>
+      <div class="card pad"><b>💳 Recevoir mes gains</b>
+        <p class="muted small">Obligatoire pour jouer : un IBAN et/ou les espèces. Quand tu gagnes, ton adversaire voit ces infos pour te payer.</p>
+        <p class="lbl">🏦 IBAN pour les virements (visible uniquement par ceux qui te doivent de l'argent)</p>
+        <input class="input s-iban" maxlength="42" placeholder="FR76 …" autocapitalize="characters" autocomplete="off">
+        <label class="check"><input type="checkbox" class="s-cash" ${p.accept_cash ? 'checked' : ''}> 💵 J'accepte les espèces en main propre</label>
+        <button class="btn s-pay">Enregistrer</button></div>
+      <div class="card pad"><b>📜 Règlement</b><button class="btn ghost s-rules">Lire le règlement</button></div>
       <div class="card pad"><b>Mon compte</b><p class="muted small">${esc(me.email || '')}</p>
         <button class="btn ghost s-out">Se déconnecter</button>
         <button class="btn ghost danger s-del">Supprimer mon compte</button></div>
@@ -1118,6 +1276,16 @@ function openSettings() {
       } catch (err) { if (err?.message && !err.code) toast('⚠️ ' + err.message); }
     };
     $('.s-out', body).onclick = () => sb.auth.signOut();
+    sb.from('pay_private').select('iban').eq('id', me.id).maybeSingle().then(({ data }) => { const i = $('.s-iban', body); if (i && data?.iban) i.value = data.iban.replace(/(.{4})/g, '$1 ').trim(); });
+    $('.s-rules', body).onclick = () => openRules(!me.profile.rules_accepted_at);
+    $('.s-pay', body).onclick = async e => {
+      e.target.disabled = true;
+      try {
+        await rpc('update_payment', { p_paypal: null, p_note: null, p_iban: $('.s-iban', body).value, p_cash: $('.s-cash', body).checked });
+        await loadPlayers(); toast('Moyens de paiement enregistrés ✅'); refreshDashboard();
+      } catch { }
+      e.target.disabled = false;
+    };
     $('.s-del', body).onclick = async () => {
       if (!confirm('Supprimer ton compte ? Cette action est définitive.')) return;
       if (!confirm('Vraiment sûr ? Tout sera effacé.')) return;
@@ -1147,7 +1315,7 @@ function openAdmin() {
         <h3 class="sec">⚖️ Litiges (${disputes.length})</h3>${disputes.map(duelRow).join('') || '<p class="muted small">Aucun litige</p>'}
         <h3 class="sec">🔴 Matchs en direct (${live.length})</h3><p class="muted small">Ouvre un match pour envoyer les buts, cartons et commentaires en direct.</p>${live.map(duelRow).join('') || '<p class="muted small">Aucun match</p>'}
         <h3 class="sec">💰 Dettes en cours</h3>${(de.data || []).map(x => `<div class="card pad"><b>${esc(pname(x.debtor))} → ${esc(pname(x.creditor))} : ${x.amount}</b><small class="muted">${x.status === 'declared' ? '⏳ Déclaré payé (' + esc(x.method) + ')' : isLate(x) ? '<span class="red">⚠️ En retard</span>' : 'reste ' + hoursLeft(x.due_at) + ' h'}</small>${x.status === 'declared' ? `<div class="ch-btns">${x.proof_path ? `<button class="btn sm ghost" data-proof="${esc(x.proof_path)}">🧾 Preuve</button>` : ''}<button class="btn sm" data-ok="${x.id}">✅ Valider</button><button class="btn sm ghost" data-ko="${x.id}">❌ Refuser</button></div>` : ''}</div>`).join('') || '<p class="muted small">Aucune dette</p>'}
-        <h3 class="sec">👥 Joueurs</h3>${Object.values(players).filter(p => p.id !== me.id).map(p => `<div class="p-row">${av(p.username)}<div class="p-txt"><b>${esc(p.username)}</b><small>${esc(real[p.id] || '')} · ${p.invited_by ? 'invité par ' + esc(pname(p.invited_by)) : 'code admin'} · ${p.is_banned ? '🚫 Exclu' : 'Actif'}</small></div><button class="btn sm ghost" data-selfie="${esc(selfie[p.id] || '')}">🤳</button><button class="btn sm ${p.is_banned ? '' : 'ghost danger'}" data-ban="${p.id}" data-v="${!p.is_banned}">${p.is_banned ? 'Réintégrer' : 'Exclure'}</button></div>`).join('') || '<p class="muted small">Aucun joueur</p>'}`;
+        <h3 class="sec">👥 Joueurs</h3>${Object.values(players).filter(p => p.id !== me.id).map(p => `<div class="p-row">${av(p.username)}<div class="p-txt"><b>${esc(p.username)}</b><small>${esc(real[p.id] || '')} · ${p.invited_by ? 'invité par ' + esc(pname(p.invited_by)) : 'code admin'} · ${p.is_banned ? '🚫 Exclu' + (p.banned_reason === 'impayé' ? ' (impayé)' : '') : 'Actif'}</small></div><button class="btn sm ghost" data-selfie="${esc(selfie[p.id] || '')}">🤳</button><button class="btn sm ${p.is_banned ? '' : 'ghost danger'}" data-ban="${p.id}" data-v="${!p.is_banned}">${p.is_banned ? 'Réintégrer' : 'Exclure'}</button></div>`).join('') || '<p class="muted small">Aucun joueur</p>'}`;
     };
     body.onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
