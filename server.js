@@ -14,7 +14,8 @@ app.get('/config.js', (req, res) => {
     key: process.env.SUPABASE_ANON_KEY || '',
     premiumLink: process.env.STRIPE_PAYMENT_LINK || '',
     premiumPrice: process.env.PREMIUM_PRICE || '5,99 €/mois',
-    portalLink: process.env.STRIPE_PORTAL_LINK || ''
+    portalLink: process.env.STRIPE_PORTAL_LINK || '',
+    vapidPublic: process.env.VAPID_PUBLIC_KEY || ''
   };
   res.type('application/javascript').send('window.SNAPBOOK_CONFIG = ' + JSON.stringify(config) + ';');
 });
@@ -69,6 +70,118 @@ app.post('/api/stripe-webhook', express.raw({ type: '*/*' }), async (req, res) =
   } catch (e) {
     console.error('Webhook Stripe :', e.message);
     res.status(500).send('Erreur');
+  }
+});
+
+// ---------- Notifications sur le téléphone (Web Push) ----------
+const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY || '';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:contact@snapbook.app';
+const hmac = (k, d) => crypto.createHmac('sha256', k).update(d).digest();
+
+function sbHeaders(extra = {}) {
+  const h = { apikey: SB_SERVICE_KEY, 'Content-Type': 'application/json', ...extra };
+  if (SB_SERVICE_KEY.startsWith('eyJ')) h.Authorization = 'Bearer ' + SB_SERVICE_KEY;
+  return h;
+}
+async function sbGet(pathQuery) {
+  const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/${pathQuery}`, { headers: sbHeaders() });
+  if (!r.ok) throw new Error('Supabase ' + r.status + ' ' + (await r.text()));
+  return r.json();
+}
+async function sbDelete(pathQuery) {
+  await fetch(`${process.env.SUPABASE_URL}/rest/v1/${pathQuery}`, { method: 'DELETE', headers: sbHeaders({ Prefer: 'return=minimal' }) });
+}
+
+// Chiffrement du message (norme RFC 8291, aes128gcm)
+function encryptPush(payload, p256dh, auth) {
+  const uaPub = Buffer.from(p256dh, 'base64url'), authSecret = Buffer.from(auth, 'base64url');
+  const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
+  const asPub = ecdh.getPublicKey();
+  const shared = ecdh.computeSecret(uaPub);
+  const salt = crypto.randomBytes(16);
+  const ikm = hmac(hmac(authSecret, shared), Buffer.concat([Buffer.from('WebPush: info\0'), uaPub, asPub, Buffer.from([1])]));
+  const prk = hmac(salt, ikm);
+  const cek = hmac(prk, Buffer.from('Content-Encoding: aes128gcm\0\x01', 'binary')).subarray(0, 16);
+  const nonce = hmac(prk, Buffer.from('Content-Encoding: nonce\0\x01', 'binary')).subarray(0, 12);
+  const c = crypto.createCipheriv('aes-128-gcm', cek, nonce);
+  const ct = Buffer.concat([c.update(Buffer.concat([Buffer.from(payload), Buffer.from([2])])), c.final(), c.getAuthTag()]);
+  const rs = Buffer.alloc(4); rs.writeUInt32BE(4096);
+  return Buffer.concat([salt, rs, Buffer.from([asPub.length]), asPub, ct]);
+}
+// Signature VAPID (JWT ES256)
+let vapidKey = null;
+function vapidJwt(audience) {
+  if (!vapidKey) {
+    const pub = Buffer.from(VAPID_PUBLIC, 'base64url');
+    vapidKey = crypto.createPrivateKey({ format: 'jwk', key: {
+      kty: 'EC', crv: 'P-256', d: VAPID_PRIVATE,
+      x: pub.subarray(1, 33).toString('base64url'), y: pub.subarray(33, 65).toString('base64url') } });
+  }
+  const enc = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const data = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: audience, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: VAPID_SUBJECT });
+  const sig = crypto.sign('sha256', Buffer.from(data), { key: vapidKey, dsaEncoding: 'ieee-p1363' });
+  return data + '.' + sig.toString('base64url');
+}
+async function sendPush(sub, message) {
+  const url = new URL(sub.endpoint);
+  const r = await fetch(sub.endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high',
+      Authorization: `vapid t=${vapidJwt(url.origin)}, k=${VAPID_PUBLIC}`
+    },
+    body: encryptPush(JSON.stringify(message), sub.p256dh, sub.auth)
+  });
+  if (r.status === 404 || r.status === 410) await sbDelete(`push_subs?endpoint=eq.${encodeURIComponent(sub.endpoint)}`);
+  else if (!r.ok) console.error('Push refusé', r.status, await r.text());
+}
+async function pushTo(userId, message) {
+  const subs = await sbGet(`push_subs?user_id=eq.${userId}&select=endpoint,p256dh,auth`);
+  await Promise.all(subs.map(s => sendPush(s, message).catch(e => console.error('Push :', e.message))));
+}
+async function userFromToken(token) {
+  const r = await fetch(`${process.env.SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: process.env.SUPABASE_ANON_KEY || '', Authorization: 'Bearer ' + token }
+  });
+  if (!r.ok) return null;
+  return (await r.json()).id || null;
+}
+const sentNotifs = new Map();   // anti-doublon
+app.post('/api/notify', express.json({ limit: '2kb' }), async (req, res) => {
+  if (!VAPID_PUBLIC || !VAPID_PRIVATE || !SB_SERVICE_KEY) return res.json({ ok: false, reason: 'non configuré' });
+  try {
+    const uid = await userFromToken(String(req.get('authorization') || '').replace(/^Bearer /, ''));
+    if (!uid) return res.status(401).json({ ok: false });
+    const kind = req.body?.kind, id = Number(req.body?.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ ok: false });
+    const name = async u => ((await sbGet(`profiles?id=eq.${u}&select=username`))[0] || {}).username || 'Un joueur';
+    let to = null, msg = null, key = '';
+    if (kind === 'duel') {
+      const d = (await sbGet(`duels?id=eq.${id}&select=*`))[0];
+      if (!d) return res.json({ ok: false });
+      if (d.status === 'pending' && d.player_a === uid) {
+        to = d.player_b; key = `duel:${id}:pending`;
+        msg = { title: '⚔️ Nouveau défi !', body: `${await name(uid)} te défie · ${d.console} · ${d.game} · mise ${d.stake}`, tag: 'duel-' + id };
+      } else if (d.status === 'live' && d.player_b === uid) {
+        to = d.player_a; key = `duel:${id}:live`;
+        msg = { title: '✅ Défi accepté !', body: `${await name(uid)} a accepté ton défi. Le match commence !`, tag: 'duel-' + id };
+      }
+    } else if (kind === 'msg') {
+      const m = (await sbGet(`messages?id=eq.${id}&select=*`))[0];
+      if (m && m.sender === uid && m.recipient) {
+        to = m.recipient; key = `msg:${id}`;
+        msg = { title: `💬 ${await name(uid)}`, body: m.body.length > 120 ? m.body.slice(0, 120) + '…' : m.body, tag: 'msg-' + uid };
+      }
+    }
+    if (!to || sentNotifs.has(key)) return res.json({ ok: true, sent: false });
+    sentNotifs.set(key, Date.now());
+    if (sentNotifs.size > 5000) sentNotifs.clear();
+    await pushTo(to, { ...msg, url: '/' });
+    res.json({ ok: true, sent: true });
+  } catch (e) {
+    console.error('Notify :', e.message);
+    res.status(500).json({ ok: false });
   }
 });
 
