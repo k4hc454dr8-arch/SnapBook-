@@ -177,6 +177,23 @@ select.input{appearance:none;-webkit-appearance:none}
 .st-status{font-size:11px;white-space:nowrap}
 .st-psn{font-size:11px;color:var(--muted);padding:4px 8px;background:var(--card);border-top:1px solid var(--line)}
 .st-off{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:12px;color:var(--muted)}
+.foot-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+.foot-strip::-webkit-scrollbar{display:none}
+.fs-card{flex:0 0 auto;min-width:170px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left}
+.fs-card .fs-top{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px;gap:6px}
+.fs-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:2px 0}
+.fs-row span{display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fs-row b{font-size:15px;font-variant-numeric:tabular-nums}
+.crest{width:18px;height:18px;object-fit:contain;flex-shrink:0}
+.live-dot{color:var(--red);font-weight:800}
+.comp-h{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;margin:14px 0 6px}
+.comp-h img{width:22px;height:22px;object-fit:contain;background:#fff;border-radius:4px;padding:1px}
+.fm{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px;display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center}
+.fm.live{border-color:rgba(255,77,94,.6)}
+.fm-time{font-size:12px;color:var(--muted);text-align:center;font-weight:700}
+.fm.live .fm-time{color:var(--red)}
+.fm-teams div{display:flex;align-items:center;gap:8px;font-size:14px;padding:2px 0}
+.fm-score div{font-weight:900;font-size:16px;text-align:right;padding:2px 0;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:#eef7f1;color:#07120c;padding:13px 18px;border-radius:14px;font-weight:700;z-index:100;max-width:92%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14px}
 </style>
 </head>
@@ -341,6 +358,8 @@ async function onSession(session) {
     me.profile = data;
     await loadPlayers();
     show('app'); startRealtime(); renderDashboard();
+    const refreshFoot = async () => { await loadFoot(true); const slot = $('.foot-slot'); if (slot) slot.innerHTML = footStripHTML(footData); };
+    refreshFoot(); if (!window._footTimer) window._footTimer = setInterval(refreshFoot, 60000);
   } finally { booting = false; }
 }
 
@@ -465,8 +484,10 @@ async function renderDashboard() {
     ${myLive ? `<button class="resume" data-live="${myLive.id}">🔴 Mon match vs ${esc(pname(myLive.player_a === me.id ? myLive.player_b : myLive.player_a))}<span>Reprendre ›</span></button>` : ''}
     ${received.map(d => `<div class="challenge"><div>${av(pname(d.player_a))}<div><b>${esc(pname(d.player_a))} te défie ! ⚔️</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm" data-accept="${d.id}">✅ Accepter</button><button class="btn sm ghost" data-decline="${d.id}">Refuser</button></div></div>`).join('')}
     ${sent.map(d => `<div class="challenge" style="border-color:var(--line)"><div>${av(pname(d.player_b))}<div><b>En attente de ${esc(pname(d.player_b))}…</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm ghost" data-cancel="${d.id}">Annuler le défi</button></div></div>`).join('')}
+    <div class="foot-slot">${footStripHTML(footData)}</div>
     <div class="tiles">
       ${tile('game', '🎮', 'Game', 'Choisis un joueur et lance un duel', 'main')}
+      ${tile('foot', '📺', 'Foot en direct', 'Tous les matchs et scores', 'main')}
       ${tile('register', '👥', 'Inscription', 'Inviter des amis')}
       ${tile('ranking', '🏆', 'Classement', 'Les meilleurs joueurs')}
       ${tile('accounts', '💰', 'Comptes', 'Qui doit quoi')}
@@ -477,7 +498,7 @@ async function renderDashboard() {
     ${live.length ? live.map(duelRow).join('') : '<p class="muted center empty">Aucun match en cours pour l\'instant</p>'}`;
 }
 
-const OPEN = { game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
+const OPEN = { foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
 $('#dash').addEventListener('click', async e => {
   const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel]');
   if (!t) return;
@@ -491,6 +512,73 @@ $('#dash').addEventListener('click', async e => {
   } catch { }
   t.disabled = false; refreshDashboard();
 });
+
+// ======================= FOOT EN DIRECT =======================
+const FOOT_LIVE = ['IN_PLAY', 'PAUSED', 'LIVE'];
+const FOOT_LABEL = { PAUSED: 'MT', FINISHED: 'Terminé', POSTPONED: 'Reporté', CANCELLED: 'Annulé', SUSPENDED: 'Suspendu' };
+let footData = null, footAt = 0;
+async function loadFoot(force) {
+  if (!force && footData && Date.now() - footAt < 55000) return footData;
+  try { const r = await fetch('/api/foot'); footData = await r.json(); footAt = Date.now(); } catch { }
+  return footData;
+}
+const hhmm = d => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function footTime(m) {
+  if (FOOT_LIVE.includes(m.status)) return m.status === 'PAUSED' ? 'MT' : (m.minute ? m.minute + "'" : '🔴 Live');
+  return FOOT_LABEL[m.status] || hhmm(m.date);
+}
+const crest = u => u ? `<img class="crest" src="${esc(u)}" alt="" loading="lazy">` : '';
+const sc = v => v == null ? '-' : v;
+function footSort(list) {
+  const rank = m => FOOT_LIVE.includes(m.status) ? 0 : (m.status === 'FINISHED' ? 2 : 1);
+  return list.slice().sort((a, b) => rank(a) - rank(b) || new Date(a.date) - new Date(b.date));
+}
+function footStripHTML(data) {
+  if (!data?.enabled || !data.matches?.length) return '';
+  const today = new Date().toDateString();
+  const list = footSort(data.matches.filter(m => FOOT_LIVE.includes(m.status) || new Date(m.date).toDateString() === today)).slice(0, 10);
+  if (!list.length) return '';
+  const nLive = data.matches.filter(m => FOOT_LIVE.includes(m.status)).length;
+  return `<h3 class="sec">⚽ Foot ${nLive ? `<span class="live-dot">· ${nLive} en direct</span>` : "aujourd'hui"}</h3>
+    <div class="foot-strip">${list.map(m => `<button class="fs-card" data-open="foot">
+      <div class="fs-top"><span>${esc(m.competition)}</span><span class="${FOOT_LIVE.includes(m.status) ? 'live-dot' : ''}">${esc(footTime(m))}</span></div>
+      <div class="fs-row"><span>${crest(m.homeCrest)}${esc(m.home)}</span><b>${sc(m.scoreHome)}</b></div>
+      <div class="fs-row"><span>${crest(m.awayCrest)}${esc(m.away)}</span><b>${sc(m.scoreAway)}</b></div></button>`).join('')}</div>`;
+}
+function openFoot() {
+  if (windows.some(w => w.key === 'foot')) return;
+  let tab = 'live';
+  openWin('Foot en direct', (body, win) => {
+    const draw = async force => {
+      const data = await loadFoot(force);
+      if (!data?.enabled) { body.innerHTML = '<p class="muted center pad">Le direct foot n\'est pas encore activé. Ajoute la variable FOOTBALL_DATA_KEY dans Railway.</p>'; return; }
+      if (data.error && !data.matches.length) { body.innerHTML = `<p class="muted center pad">⚠️ ${esc(data.error)}</p>`; return; }
+      const all = data.matches;
+      const today = new Date().toDateString();
+      const list = footSort(tab === 'live' ? all.filter(m => FOOT_LIVE.includes(m.status))
+        : tab === 'today' ? all.filter(m => new Date(m.date).toDateString() === today)
+        : all.filter(m => new Date(m.date).toDateString() !== today && new Date(m.date) > new Date()));
+      const groups = {};
+      list.forEach(m => { (groups[m.competition] = groups[m.competition] || { emblem: m.emblem, items: [] }).items.push(m); });
+      const nLive = all.filter(m => FOOT_LIVE.includes(m.status)).length;
+      body.innerHTML = `<div class="tabs">
+          <button data-t="live" class="${tab === 'live' ? 'on' : ''}">🔴 Direct (${nLive})</button>
+          <button data-t="today" class="${tab === 'today' ? 'on' : ''}">Aujourd'hui</button>
+          <button data-t="next" class="${tab === 'next' ? 'on' : ''}">Demain</button></div>
+        ${Object.keys(groups).length ? Object.entries(groups).map(([c, g]) => `<div class="comp-h">${g.emblem ? `<img src="${esc(g.emblem)}" alt="">` : ''}${esc(c)}</div>
+          ${g.items.map(m => `<div class="fm ${FOOT_LIVE.includes(m.status) ? 'live' : ''}">
+            <div class="fm-time">${esc(footTime(m))}</div>
+            <div class="fm-teams"><div>${crest(m.homeCrest)}${esc(m.home)}</div><div>${crest(m.awayCrest)}${esc(m.away)}</div></div>
+            <div class="fm-score"><div>${sc(m.scoreHome)}</div><div>${sc(m.scoreAway)}</div></div></div>`).join('')}`).join('')
+          : `<p class="muted center empty">${tab === 'live' ? 'Aucun match en direct en ce moment' : 'Aucun match'}</p>`}
+        <p class="muted small center">Mis à jour ${data.updated ? hhmm(data.updated) : ''} · actualisation automatique · source football-data.org</p>`;
+    };
+    body.onclick = e => { const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; draw(); } };
+    const timer = setInterval(() => draw(true), 60000);
+    win.onClose = () => clearInterval(timer);
+    body.innerHTML = '<p class="muted center pad">Chargement des matchs…</p>'; draw();
+  }, 'foot');
+}
 
 // ======================= GAME : liste des joueurs =======================
 function openGame() {
