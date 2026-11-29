@@ -354,6 +354,46 @@ function streamBox(uid) {
   return `<div class="stream" data-ch="${esc(ch)}"><div class="st-head"><b>${esc(p.username || '?')}</b><span class="st-status"></span></div>${player}<div class="st-psn">PSN attendu : <b>${esc(p.username || '?')}</b></div></div>`;
 }
 
+// ======================= LIVES TWITCH =======================
+function openLives() {
+  openWin('Lives Twitch', (body, win) => {
+    let shown = '';
+    const twitchPlayer = ch => `<iframe src="https://player.twitch.tv/?channel=${encodeURIComponent(ch)}&parent=${encodeURIComponent(location.hostname)}&autoplay=true" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+    async function load() {
+      const members = Object.values(players).filter(p => p.twitch && !p.is_banned);
+      const live = {}; let enabled = true;
+      for (let i = 0; i < members.length; i += 10) {
+        try {
+          const r = await fetch('/api/twitch?logins=' + members.slice(i, i + 10).map(p => p.twitch).join(','));
+          const j = await r.json();
+          if (!j.enabled) { enabled = false; break; }
+          Object.assign(live, j.live || {});
+        } catch { }
+      }
+      if (!body.isConnected) return;
+      const on = members.filter(p => live[p.twitch.toLowerCase()]);
+      const off = members.filter(p => !live[p.twitch.toLowerCase()]);
+      const row = (p, st) => `<button class="p-row lv-row" data-ch="${esc(p.twitch)}">${av(p.username)}<div class="p-txt"><b>${p.is_premium ? '<span class="crown">👑</span> ' : ''}${esc(p.username)}</b><small>${st ? '🔴 En direct · ' + esc(st.game || 'Jeu inconnu') : 'Hors ligne · twitch.tv/' + esc(p.twitch)}</small></div><span class="chev">${st ? '▶️' : '›'}</span></button>`;
+      $('.lv-list', body).innerHTML = `
+        ${!enabled ? '<p class="muted small">Détection automatique indisponible : touche un membre pour ouvrir son stream.</p>' : ''}
+        <h3 class="sec">🔴 En direct ${enabled ? `(${on.length})` : ''}</h3>
+        ${enabled ? (on.length ? on.map(p => row(p, live[p.twitch.toLowerCase()])).join('') : '<p class="muted center empty">Personne ne stream pour l\'instant</p>') : ''}
+        <h3 class="sec">💤 ${enabled ? 'Hors ligne' : 'Membres'}</h3>
+        ${(enabled ? off : members).map(p => row(p, null)).join('') || '<p class="muted center empty">Aucun membre</p>'}`;
+    }
+    body.addEventListener('click', e => {
+      const r = e.target.closest('.lv-row'); if (!r) return;
+      shown = r.dataset.ch;
+      $('.lv-player', body).innerHTML = `<div class="stream big">${twitchPlayer(shown)}</div>`;
+      body.scrollTop = 0; win.el.scrollTop = 0;
+    });
+    body.innerHTML = '<div class="lv-player"></div><div class="lv-list"><p class="muted center empty">Chargement…</p></div>';
+    load();
+    const t = setInterval(load, 45000);
+    const prev = win.onClose; win.onClose = () => { clearInterval(t); prev && prev(); };
+  });
+}
+
 // ======================= RÈGLEMENT & CONFIANCE =======================
 const RULES_HTML = `<ul>
   <li><b>Paiement sous 48 h</b> : le perdant paie la mise au gagnant dans les 48 h, et envoie la preuve dans l'app.</li>
@@ -711,6 +751,7 @@ async function renderDashboard() {
     <div class="tiles">
       ${tile('game', '🎮', 'Game', 'Choisis un joueur et lance un duel', 'main')}
       ${tile('foot', '📺', 'Foot en direct', 'Tous les matchs et scores', 'main')}
+      ${tile('lives', '🟣', 'Lives Twitch', 'Les membres en direct', 'main')}
       ${tile('register', '👥', 'Invitation', 'Inviter des amis')}
       ${tile('ranking', '🏆', 'Classement', 'Les meilleurs joueurs')}
       ${tile('accounts', '💰', 'Comptes', 'Qui doit quoi')}
@@ -723,7 +764,7 @@ async function renderDashboard() {
     ${live.length ? live.map(duelRow).join('') : '<p class="muted center empty">Aucun match en cours pour l\'instant</p>'}`;
 }
 
-const OPEN = { premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
+const OPEN = { lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
 $('#dash').addEventListener('click', async e => {
   const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel]');
   if (!t) return;
