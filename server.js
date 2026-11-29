@@ -92,6 +92,7 @@ app.get('/api/foot', async (req, res) => {
       status: m.status,
       minute: m.minute || null,
       competition: m.competition?.name || '',
+      code: m.competition?.code || '',
       emblem: m.competition?.emblem || '',
       home: m.homeTeam?.shortName || m.homeTeam?.name || '?',
       homeCrest: m.homeTeam?.crest || '',
@@ -106,6 +107,45 @@ app.get('/api/foot', async (req, res) => {
   } catch (e) {
     if (footCache.data) return res.json(footCache.data);
     res.status(502).json({ enabled: true, error: e.message, matches: [] });
+  }
+});
+
+// ---------- Classements des championnats ----------
+const STANDING_CODES = ['FL1', 'PL', 'PD', 'SA', 'BL1', 'CL', 'DED', 'PPL', 'ELC', 'BSA'];
+const standCache = new Map();
+
+app.get('/api/standings', async (req, res) => {
+  if (!FOOT_KEY) return res.json({ enabled: false, table: [] });
+  const code = String(req.query.c || 'FL1').toUpperCase();
+  if (!STANDING_CODES.includes(code)) return res.status(400).json({ error: 'Championnat inconnu', table: [] });
+  const hit = standCache.get(code);
+  if (hit && Date.now() - hit.t < 10 * 60000) return res.json(hit.data);   // 10 min de cache
+  try {
+    const r = await fetch(`https://api.football-data.org/v4/competitions/${code}/standings`, {
+      headers: { 'X-Auth-Token': FOOT_KEY }
+    });
+    if (!r.ok) throw new Error('football-data.org : erreur ' + r.status);
+    const j = await r.json();
+    const total = (j.standings || []).find(t => t.type === 'TOTAL') || (j.standings || [])[0] || { table: [] };
+    const data = {
+      enabled: true,
+      competition: j.competition?.name || code,
+      emblem: j.competition?.emblem || '',
+      table: (total.table || []).map(t => ({
+        position: t.position,
+        team: t.team?.shortName || t.team?.name || '?',
+        crest: t.team?.crest || '',
+        played: t.playedGames,
+        won: t.won, draw: t.draw, lost: t.lost,
+        gd: t.goalDifference,
+        points: t.points
+      }))
+    };
+    standCache.set(code, { t: Date.now(), data });
+    res.json(data);
+  } catch (e) {
+    if (hit) return res.json(hit.data);
+    res.status(502).json({ enabled: true, error: e.message, table: [] });
   }
 });
 
