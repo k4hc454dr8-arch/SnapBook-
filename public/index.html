@@ -216,6 +216,7 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l2{color:#00c2ff;border-color:rgba(0,194,255,.45);background:rgba(0,194,255,.08)}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
+.tile.locked{opacity:.5}
 .alert.click{cursor:pointer;display:block;width:100%;text-align:left;color:#ffb3ba;font-family:inherit}
 .pp-btn{display:block;text-align:center;text-decoration:none;background:#0070e0;color:#fff;font-weight:800;padding:15px;border-radius:14px;font-size:16px}
 .copy-row{display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
@@ -250,6 +251,7 @@ select.input{appearance:none;-webkit-appearance:none}
   <input id="password" type="password" class="input" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password">
   <button id="login-btn" class="btn">Se connecter</button>
   <button id="signup-btn" class="btn ghost">Créer un compte</button>
+  <button id="guest-btn" class="link">👀 Visiter sans compte</button>
 </section>
 
 <section id="setup" class="screen hidden">
@@ -290,6 +292,7 @@ const CONSOLES = ['PS4', 'PS5'];
 const GAMES = ['FIFA 26', 'FIFA 27'];
 const METHODS = ['Virement', 'Liquide'];
 
+let guest = false;
 let sb, me = null, players = {}, byName = {}, windows = [], channel = null, booting = false;
 const listeners = new Set();
 const lastStatus = {};
@@ -505,7 +508,14 @@ function init() {
 }
 
 async function onSession(session) {
-  if (!session) { me = null; closeAll(); stopRealtime(); show('auth'); return; }
+  if (!session) {
+    me = null; closeAll(); stopRealtime();
+    let g = false; try { g = localStorage.getItem('snap_guest') === '1'; } catch { }
+    if (g) enterGuest(); else show('auth');
+    return;
+  }
+  guest = false; try { localStorage.removeItem('snap_guest'); } catch { }
+  $('#top-accounts').textContent = '💰 Comptes';
   if (me && me.id === session.user.id && me.profile) return;
   if (booting) return;
   booting = true;
@@ -537,6 +547,7 @@ $('#login-btn').onclick = async () => {
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) toast(error.message === 'Invalid login credentials' ? 'Email ou mot de passe incorrect' : '⚠️ ' + error.message);
 };
+$('#guest-btn').onclick = () => enterGuest();
 $('#signup-btn').onclick = async () => {
   const email = $('#email').value.trim(), password = $('#password').value;
   if (!email || password.length < 6) return toast('Email + mot de passe de 6 caractères minimum');
@@ -583,7 +594,48 @@ async function uploadPhoto(bucket, file, name, max = 800) {
 }
 const avatarUrl = path => `${cfg.url}/storage/v1/object/public/avatars/${path}`;
 $('#home').onclick = () => closeAll();
-$('#top-accounts').onclick = () => openAccounts();
+$('#top-accounts').onclick = () => guest ? leaveGuest() : openAccounts();
+
+// ======================= MODE VISITEUR =======================
+function startFootTimer() {
+  const refreshFoot = async () => { await loadFoot(true); const slot = $('.foot-slot'); if (slot) slot.innerHTML = footStripHTML(footData); };
+  refreshFoot(); if (!window._footTimer) window._footTimer = setInterval(refreshFoot, 60000);
+}
+function enterGuest() {
+  guest = true; try { localStorage.setItem('snap_guest', '1'); } catch { }
+  $('#top-accounts').textContent = '🔑 Connexion';
+  show('app'); renderGuest(); startFootTimer();
+}
+function leaveGuest() {
+  guest = false; try { localStorage.removeItem('snap_guest'); } catch { }
+  closeAll(); show('auth');
+}
+function needAccount() { toast('🔒 Crée un compte ou connecte-toi pour accéder à ça', 3500); }
+function renderGuest() {
+  const lock = (key, ic, title) => tile(key, ic, title, '🔒 Réservé aux membres', 'locked');
+  $('#dash').innerHTML = `
+    <section class="hero"><div><small class="muted">Bienvenue 👋</small><h1>Visiteur</h1></div></section>
+    <button class="alert click" data-open="login">🔑 <b>Tu es en mode visiteur.</b> Pour lancer des duels, connecte-toi ou crée ton compte avec un code d'invitation. Touche ici.</button>
+    <div class="foot-slot">${footStripHTML(footData)}</div>
+    <div class="tiles">
+      ${tile('foot', '📺', 'Foot en direct', 'Tous les matchs et scores', 'main')}
+      ${tile('rules', '📜', 'Règlement', 'Comment ça marche')}
+      ${tile('perks', '👑', 'Premium', 'Les avantages')}
+      ${lock('game', '🎮', 'Game')}
+      ${lock('ranking', '🏆', 'Classement')}
+      ${lock('register', '👥', 'Invitation')}
+      ${lock('accounts', '💰', 'Comptes')}
+    </div>`;
+}
+function openPerks() {
+  openWin('Premium', body => {
+    body.innerHTML = `<div class="prem-card"><h2>👑 SnapBook Premium</h2><ul>
+      <li>👑 <b>Badge et cadre doré</b> sur ton profil</li>
+      <li>📊 <b>Statistiques avancées</b> : séries de victoires, forme du moment, victime préférée et bête noire</li>
+      <li>🎟️ <b>10 codes d'invitation</b> au lieu de 5</li></ul>
+      <p class="muted small">Disponible pour les membres : ${esc(cfg.premiumPrice || '')}</p></div>`;
+  });
+}
 
 // ======================= TEMPS RÉEL =======================
 function startRealtime() {
@@ -675,6 +727,14 @@ const OPEN = { premium: openPremium, shame: openShame, foot: openFoot, game: ope
 $('#dash').addEventListener('click', async e => {
   const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel]');
   if (!t) return;
+  if (guest) {
+    const k = t.dataset.open;
+    if (k === 'foot') return openFoot();
+    if (k === 'rules') return openRules(false);
+    if (k === 'perks') return openPerks();
+    if (k === 'login') return leaveGuest();
+    return needAccount();
+  }
   if (t.dataset.open) return OPEN[t.dataset.open]();
   if (t.dataset.live) return openLive(Number(t.dataset.live));
   t.disabled = true;
