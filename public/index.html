@@ -219,6 +219,12 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+.rev-strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.rev{min-width:250px;max-width:280px;flex-shrink:0;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.rev-top{display:flex;align-items:center;gap:8px}.rev-top .av{width:32px;height:32px}
+.rev p{font-size:14px;line-height:1.4}.rev-stars{font-size:13px}
+.pub-reviews{width:100%}
+.acc{color:var(--acc)}
 .bracket{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
 .bk-round{min-width:170px;flex:1;display:flex;flex-direction:column;gap:8px;justify-content:space-around}
 .bk-round h4{font-size:13px;color:var(--muted);text-align:center}
@@ -281,6 +287,7 @@ select.input{appearance:none;-webkit-appearance:none}
   <button id="login-btn" class="btn">Se connecter</button>
   <button id="signup-btn" class="btn ghost">Créer un compte</button>
   <button id="guest-btn" class="link">👀 Visiter sans compte</button>
+  <div class="pub-reviews"></div>
 </section>
 
 <section id="setup" class="screen hidden">
@@ -734,18 +741,20 @@ function openFeedback() {
     async function mine() {
       const { data } = await sb.from('feedback').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(20);
       const box = $('.fb-mine', body); if (!box) return;
-      box.innerHTML = (data || []).map(f => `<div class="hist">${{ avis: '💬', idee: '💡', bug: '🐞' }[f.category]} ${esc(f.message.length > 70 ? f.message.slice(0, 70) + '…' : f.message)}<small>${ago(f.created_at)} · ${{ new: '📨 Envoyé', read: '👀 Lu par l\'admin', done: '✅ Pris en compte' }[f.status]}</small></div>`).join('') || '<p class="muted small">Aucun avis envoyé pour l\'instant</p>';
+      box.innerHTML = (data || []).map(f => `<div class="hist">${{ avis: '💬', idee: '💡', bug: '🐞' }[f.category]} ${esc(f.message.length > 70 ? f.message.slice(0, 70) + '…' : f.message)}<small>${ago(f.created_at)} · ${{ new: '📨 Envoyé', read: '👀 Lu par l\'admin', done: '✅ Pris en compte' }[f.status]}${f.published ? ' · 🌍 Publié' : ''}</small>${f.allow_public ? `<button class="link fb-unpub" data-id="${f.id}">${f.published ? 'Retirer mon avis public' : 'Ne pas publier'}</button>` : ''}</div>`).join('') || '<p class="muted small">Aucun avis envoyé pour l\'instant</p>';
     }
     body.innerHTML = `
       <div class="info">Ton avis aide à améliorer SnapBook ! Une idée, un bug, un truc qui te plaît ou pas : dis-le 🙏</div>
       <p class="lbl">Ta note</p><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}">☆</button>`).join('')}</div>
       <p class="lbl">C'est…</p><div class="chips fb-cat"><button class="chip on" data-v="avis">💬 Un avis</button><button class="chip" data-v="idee">💡 Une idée</button><button class="chip" data-v="bug">🐞 Un bug</button></div>
       <textarea class="input fb-msg" rows="5" maxlength="1000" placeholder="Écris ton message…"></textarea>
+      <label class="check"><input type="checkbox" class="fb-pub"> 🌍 J'accepte que mon avis soit publié avec mon pseudo, pour donner envie à d'autres de rejoindre SnapBook</label>
       <button class="btn big fb-send">📨 Envoyer</button>
       <h3 class="sec">Mes avis envoyés</h3><div class="fb-mine"></div>`;
     const paint = () => body.querySelectorAll('[data-star]').forEach(b => b.textContent = Number(b.dataset.star) <= rating ? '⭐' : '☆');
     body.onclick = async e => {
       const st = e.target.closest('[data-star]'); if (st) { rating = Number(st.dataset.star); return paint(); }
+      const un = e.target.closest('.fb-unpub'); if (un) { try { await rpc('unpublish_my_feedback', { p_id: Number(un.dataset.id) }); toast('Ton avis ne sera pas publié'); publicReviews = null; } catch { } return mine(); }
       const c = e.target.closest('.fb-cat .chip'); if (c) { cat = c.dataset.v; body.querySelectorAll('.fb-cat .chip').forEach(x => x.classList.toggle('on', x === c)); return; }
       const s = e.target.closest('.fb-send');
       if (s) {
@@ -753,7 +762,7 @@ function openFeedback() {
         if (msg.length < 3) return toast('Écris au moins quelques mots');
         s.disabled = true;
         try {
-          await rpc('send_feedback', { p_rating: rating || null, p_category: cat, p_message: msg });
+          await rpc('send_feedback', { p_rating: rating || null, p_category: cat, p_message: msg, p_public: $('.fb-pub', body).checked });
           notify('feedback', 1);
           toast('🙏 Merci pour ton avis !'); $('.fb-msg', body).value = ''; rating = 0; paint(); mine();
         } catch { }
@@ -989,6 +998,7 @@ function init() {
     return;
   }
   sb = window.supabase.createClient(cfg.url, cfg.key);
+  setTimeout(loadPublicReviews, 0);
   sb.auth.onAuthStateChange((event, session) => {
     if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(event)) setTimeout(() => onSession(session), 0);
   });
@@ -1110,6 +1120,20 @@ window.addEventListener('appinstalled', () => { installEvt = null; renderInstall
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
 renderInstall();
 
+// ======================= AVIS PUBLICS =======================
+let publicReviews = null;
+function reviewsHTML(list) {
+  if (!list || !list.length) return '';
+  return `<h3 class="sec">⭐ Ce que les membres en disent</h3><div class="rev-strip">${list.map(r => `<div class="rev">
+    <div class="rev-top">${r.avatar_path ? `<span class="av"><img src="${esc(avatarUrl(r.avatar_path))}" alt=""></span>` : ''}<b>${esc(r.username)}</b></div>
+    ${r.rating ? `<div class="rev-stars">${'⭐'.repeat(r.rating)}</div>` : ''}
+    <p>« ${esc(r.message.length > 220 ? r.message.slice(0, 220) + '…' : r.message)} »</p></div>`).join('')}</div>`;
+}
+async function loadPublicReviews() {
+  try { if (!publicReviews) { const { data } = await sb.rpc('get_public_reviews'); publicReviews = data || []; } } catch { publicReviews = []; }
+  document.querySelectorAll('.pub-reviews').forEach(b => b.innerHTML = reviewsHTML(publicReviews));
+}
+
 // ======================= MODE VISITEUR =======================
 function startFootTimer() {
   const refreshFoot = async () => { await loadFoot(true); const slot = $('.foot-slot'); if (slot) slot.innerHTML = footStripHTML(footData); };
@@ -1140,7 +1164,9 @@ function renderGuest() {
       ${lock('ranking', '🏆', 'Classement')}
       ${lock('register', '👥', 'Invitation')}
       ${lock('accounts', '💰', 'Comptes')}
-    </div>`;
+    </div>
+    <div class="pub-reviews"></div>`;
+  loadPublicReviews();
 }
 function openPerks() {
   openWin('Premium', body => {
@@ -1984,7 +2010,7 @@ function openAdmin() {
         sb.from('duels').select('*').in('status', ['live', 'dispute']).order('created_at', { ascending: false }),
         sb.from('debts').select('*').in('status', ['open', 'declared']).order('due_at'),
         sb.from('private_info').select('*'),
-        sb.from('feedback').select('*').neq('status', 'done').order('created_at', { ascending: false }).limit(50)
+        sb.from('feedback').select('*').or('status.neq.done,published.eq.true').order('created_at', { ascending: false }).limit(50)
       ]);
       const avis = fbq.data || [];
       const real = {}, selfie = {}; (pi.data || []).forEach(x => { real[x.id] = x.first_name + ' ' + x.last_name; selfie[x.id] = x.selfie_path; });
@@ -1993,7 +2019,7 @@ function openAdmin() {
       if (focused) return;
       body.innerHTML = `
         <div class="card pad"><b>🔑 Code admin (permanent)</b><p class="muted small">Les membres créent leurs propres codes à usage unique dans Invitation.</p><div class="row-in"><input class="input a-code" maxlength="30" value="${esc(s.data?.invite_code || '')}" autocapitalize="characters"><button class="btn sm a-save">OK</button></div></div>
-        <h3 class="sec">⭐ Avis des membres (${avis.length})</h3>${avis.map(f => `<div class="card pad"><b>${{ avis: '💬 Avis', idee: '💡 Idée', bug: '🐞 Bug' }[f.category]}${f.rating ? ' · ' + '⭐'.repeat(f.rating) : ''}${f.status === 'new' ? ' <span class="unread">Nouveau</span>' : ''}</b><p style="white-space:pre-wrap">${esc(f.message)}</p><small class="muted">${esc(pname(f.user_id))} · ${ago(f.created_at)}</small><div class="ch-btns">${f.status === 'new' ? `<button class="btn sm ghost" data-fb="${f.id}" data-st="read">👀 Lu</button>` : ''}<button class="btn sm" data-fb="${f.id}" data-st="done">✅ Traité</button></div></div>`).join('') || '<p class="muted small">Aucun avis en attente</p>'}
+        <h3 class="sec">⭐ Avis des membres (${avis.length})</h3>${avis.map(f => `<div class="card pad"><b>${{ avis: '💬 Avis', idee: '💡 Idée', bug: '🐞 Bug' }[f.category]}${f.rating ? ' · ' + '⭐'.repeat(f.rating) : ''}${f.status === 'new' ? ' <span class="unread">Nouveau</span>' : ''}</b><p style="white-space:pre-wrap">${esc(f.message)}</p><small class="muted">${esc(pname(f.user_id))} · ${ago(f.created_at)}</small><small class="${f.published ? 'acc' : 'muted'}">${f.published ? '🌍 Publié sur l\'écran d\'accueil' : f.allow_public ? '✅ Accepte d\'être publié' : '🔒 Privé (pas d\'accord pour publier)'}</small><div class="ch-btns">${f.allow_public ? `<button class="btn sm ${f.published ? 'ghost' : ''}" data-pub="${f.id}" data-v="${!f.published}">${f.published ? 'Retirer' : '🌍 Publier'}</button>` : ''}${f.status === 'new' ? `<button class="btn sm ghost" data-fb="${f.id}" data-st="read">👀 Lu</button>` : ''}${f.status !== 'done' ? `<button class="btn sm ghost" data-fb="${f.id}" data-st="done">✅ Traité</button>` : ''}</div></div>`).join('') || '<p class="muted small">Aucun avis en attente</p>'}
         <h3 class="sec">⚖️ Litiges (${disputes.length})</h3>${disputes.map(duelRow).join('') || '<p class="muted small">Aucun litige</p>'}
         <h3 class="sec">🔴 Matchs en direct (${live.length})</h3><p class="muted small">Ouvre un match pour envoyer les buts, cartons et commentaires en direct.</p>${live.map(duelRow).join('') || '<p class="muted small">Aucun match</p>'}
         <h3 class="sec">💰 Dettes en cours</h3>${(de.data || []).map(x => `<div class="card pad"><b>${esc(pname(x.debtor))} → ${esc(pname(x.creditor))} : ${x.amount}</b><small class="muted">${x.status === 'declared' ? '⏳ Déclaré payé (' + esc(x.method) + ')' : isLate(x) ? '<span class="red">⚠️ En retard</span>' : 'reste ' + hoursLeft(x.due_at) + ' h'}</small>${x.status === 'declared' ? `<div class="ch-btns">${x.proof_path ? `<button class="btn sm ghost" data-proof="${esc(x.proof_path)}">🧾 Preuve</button>` : ''}<button class="btn sm" data-ok="${x.id}">✅ Valider</button><button class="btn sm ghost" data-ko="${x.id}">❌ Refuser</button></div>` : ''}</div>`).join('') || '<p class="muted small">Aucune dette</p>'}
@@ -2009,6 +2035,7 @@ function openAdmin() {
         if (b.classList.contains('a-save')) { await rpc('admin_set_invite', { p_code: $('.a-code', body).value }); toast('Code mis à jour ✅'); b.blur(); }
         else if (b.dataset.ok) { await rpc('confirm_payment', { p_debt: Number(b.dataset.ok), p_ok: true }); toast('Paiement validé ✅'); }
         else if (b.dataset.ko) { await rpc('confirm_payment', { p_debt: Number(b.dataset.ko), p_ok: false }); }
+        else if (b.dataset.pub) { await rpc('admin_publish_feedback', { p_id: Number(b.dataset.pub), p_publish: b.dataset.v === 'true' }); publicReviews = null; toast(b.dataset.v === 'true' ? '🌍 Avis publié' : 'Avis retiré'); }
         else if (b.dataset.fb) { await rpc('admin_feedback_status', { p_id: Number(b.dataset.fb), p_status: b.dataset.st }); }
         else if (b.dataset.ban) { const v = b.dataset.v === 'true'; if (!v || confirm('Exclure ce joueur ?')) await rpc('admin_ban', { p_user: b.dataset.ban, p_banned: v }); }
       } catch { }
