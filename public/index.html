@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="SnapBook">
 <meta name="theme-color" content="#070d0a">
 <link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png">
 <title>SnapBook</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -217,6 +219,8 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+.install{background:linear-gradient(135deg,rgba(57,255,136,.14),rgba(0,194,255,.14));border:1px solid rgba(57,255,136,.45);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;font-size:14px;margin-bottom:12px;text-align:left;width:100%}
+.install b{font-size:16px}
 .alert.click{cursor:pointer;display:block;width:100%;text-align:left;color:#ffb3ba;font-family:inherit}
 .pp-btn{display:block;text-align:center;text-decoration:none;background:#0070e0;color:#fff;font-weight:800;padding:15px;border-radius:14px;font-size:16px}
 .copy-row{display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
@@ -247,6 +251,7 @@ select.input{appearance:none;-webkit-appearance:none}
 <section id="auth" class="screen hidden">
   <div class="brand">⚽ Snap<span>Book</span></div>
   <p class="tag">Défie tes potes sur FIFA</p>
+  <div class="install hidden"></div>
   <input id="email" type="email" class="input" placeholder="Email" autocomplete="email" autocapitalize="off">
   <input id="password" type="password" class="input" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password">
   <button id="login-btn" class="btn">Se connecter</button>
@@ -636,6 +641,32 @@ const avatarUrl = path => `${cfg.url}/storage/v1/object/public/avatars/${path}`;
 $('#home').onclick = () => closeAll();
 $('#top-accounts').onclick = () => guest ? leaveGuest() : openAccounts();
 
+// ======================= INSTALLATION SUR L'ÉCRAN D'ACCUEIL =======================
+let installEvt = null;
+const UA = navigator.userAgent;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(UA);
+const inAppBrowser = /Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance|Snapchat|Twitter|Line\//i.test(UA);
+function renderInstall() {
+  document.querySelectorAll('.install').forEach(box => {
+    if (isStandalone()) { box.classList.add('hidden'); return; }
+    let html = '<b>📲 Installe SnapBook sur ton téléphone</b>';
+    if (inAppBrowser) html += `<span>Tu es dans le navigateur d'une appli (TikTok, Instagram…). Touche <b>•••</b> en haut, puis <b>« Ouvrir dans ${isIOS ? 'Safari' : 'le navigateur'} »</b>.</span>`;
+    else if (installEvt) html += '<span>Un seul clic et SnapBook est sur ton écran d\'accueil.</span><button class="btn inst-btn">📲 Installer SnapBook</button>';
+    else if (isIOS) html += '<span>1. Touche le bouton <b>Partager</b> <b>⬆️</b> en bas de Safari.<br>2. Choisis <b>« Sur l\'écran d\'accueil »</b>.<br>3. Touche <b>Ajouter</b>. C\'est tout !</span>';
+    else if (isAndroid) html += '<span>Touche le menu <b>⋮</b> de Chrome, puis <b>« Ajouter à l\'écran d\'accueil »</b> ou <b>« Installer l\'application »</b>.</span>';
+    else { box.classList.add('hidden'); return; }
+    box.innerHTML = html; box.classList.remove('hidden');
+    const b = box.querySelector('.inst-btn');
+    if (b) b.onclick = async () => { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r.outcome === 'accepted') toast('✅ SnapBook est installé !'); renderInstall(); };
+  });
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
+renderInstall();
+
 // ======================= MODE VISITEUR =======================
 function startFootTimer() {
   const refreshFoot = async () => { await loadFoot(true); const slot = $('.foot-slot'); if (slot) slot.innerHTML = footStripHTML(footData); };
@@ -644,7 +675,7 @@ function startFootTimer() {
 function enterGuest() {
   guest = true; try { localStorage.setItem('snap_guest', '1'); } catch { }
   $('#top-accounts').textContent = '🔑 Connexion';
-  show('app'); renderGuest(); startFootTimer();
+  show('app'); renderGuest(); renderInstall(); startFootTimer();
 }
 function leaveGuest() {
   guest = false; try { localStorage.removeItem('snap_guest'); } catch { }
@@ -655,6 +686,7 @@ function renderGuest() {
   const lock = (key, ic, title) => tile(key, ic, title, '🔒 Réservé aux membres', 'locked');
   $('#dash').innerHTML = `
     <section class="hero"><div><small class="muted">Bienvenue 👋</small><h1>Visiteur</h1></div></section>
+    <div class="install hidden"></div>
     <button class="alert click" data-open="login">🔑 <b>Tu es en mode visiteur.</b> Pour lancer des duels, connecte-toi ou crée ton compte avec un code d'invitation. Touche ici.</button>
     <div class="foot-slot">${footStripHTML(footData)}</div>
     <div class="tiles">
