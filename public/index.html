@@ -654,7 +654,7 @@ function renderInstall() {
     let html = '<b>📲 Installe SnapBook sur ton téléphone</b>';
     if (inAppBrowser) html += `<span>Tu es dans le navigateur d'une appli (TikTok, Instagram…). Touche <b>•••</b> en haut, puis <b>« Ouvrir dans ${isIOS ? 'Safari' : 'le navigateur'} »</b>.</span>`;
     else if (installEvt) html += '<span>Un seul clic et SnapBook est sur ton écran d\'accueil.</span><button class="btn inst-btn">📲 Installer SnapBook</button>';
-    else if (isIOS) html += '<span>1. Touche le bouton <b>Partager</b> <b>⬆️</b> en bas de Safari.<br>2. Choisis <b>« Sur l\'écran d\'accueil »</b>.<br>3. Touche <b>Ajouter</b>. C\'est tout !</span>';
+    else if (isIOS) html += '<span>1. En bas de Safari, touche <b>•••</b> puis <b>Partager ⬆️</b> (ou directement <b>⬆️</b> selon ton iPhone).<br>2. Choisis <b>« Sur l\'écran d\'accueil »</b>.<br>3. Touche <b>Ajouter</b>. C\'est tout !</span>';
     else if (isAndroid) html += '<span>Touche le menu <b>⋮</b> de Chrome, puis <b>« Ajouter à l\'écran d\'accueil »</b> ou <b>« Installer l\'application »</b>.</span>';
     else { box.classList.add('hidden'); return; }
     box.innerHTML = html; box.classList.remove('hidden');
