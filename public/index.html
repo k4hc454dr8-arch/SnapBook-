@@ -659,7 +659,7 @@ async function renderDashboard() {
     <div class="tiles">
       ${tile('game', '🎮', 'Game', 'Choisis un joueur et lance un duel', 'main')}
       ${tile('foot', '📺', 'Foot en direct', 'Tous les matchs et scores', 'main')}
-      ${tile('register', '👥', 'Inscription', 'Inviter des amis')}
+      ${tile('register', '👥', 'Invitation', 'Inviter des amis')}
       ${tile('ranking', '🏆', 'Classement', 'Les meilleurs joueurs')}
       ${tile('accounts', '💰', 'Comptes', 'Qui doit quoi')}
       ${tile('settings', '⚙️', 'Paramètres', 'Mon compte')}
@@ -1270,7 +1270,7 @@ function openProfile(uid) {
 
 // ======================= INSCRIPTION (inviter) =======================
 function openRegister() {
-  openWin('Inscription', (body, win) => {
+  openWin('Invitation', (body, win) => {
     const draw = async () => {
       await loadPlayers();
       const [inv, ms] = await Promise.all([
@@ -1379,7 +1379,7 @@ function openAdmin() {
       const focused = document.activeElement && document.activeElement.classList.contains('a-code');
       if (focused) return;
       body.innerHTML = `
-        <div class="card pad"><b>🔑 Code admin (permanent)</b><p class="muted small">Les membres créent leurs propres codes à usage unique dans Inscription.</p><div class="row-in"><input class="input a-code" maxlength="30" value="${esc(s.data?.invite_code || '')}" autocapitalize="characters"><button class="btn sm a-save">OK</button></div></div>
+        <div class="card pad"><b>🔑 Code admin (permanent)</b><p class="muted small">Les membres créent leurs propres codes à usage unique dans Invitation.</p><div class="row-in"><input class="input a-code" maxlength="30" value="${esc(s.data?.invite_code || '')}" autocapitalize="characters"><button class="btn sm a-save">OK</button></div></div>
         <h3 class="sec">⚖️ Litiges (${disputes.length})</h3>${disputes.map(duelRow).join('') || '<p class="muted small">Aucun litige</p>'}
         <h3 class="sec">🔴 Matchs en direct (${live.length})</h3><p class="muted small">Ouvre un match pour envoyer les buts, cartons et commentaires en direct.</p>${live.map(duelRow).join('') || '<p class="muted small">Aucun match</p>'}
         <h3 class="sec">💰 Dettes en cours</h3>${(de.data || []).map(x => `<div class="card pad"><b>${esc(pname(x.debtor))} → ${esc(pname(x.creditor))} : ${x.amount}</b><small class="muted">${x.status === 'declared' ? '⏳ Déclaré payé (' + esc(x.method) + ')' : isLate(x) ? '<span class="red">⚠️ En retard</span>' : 'reste ' + hoursLeft(x.due_at) + ' h'}</small>${x.status === 'declared' ? `<div class="ch-btns">${x.proof_path ? `<button class="btn sm ghost" data-proof="${esc(x.proof_path)}">🧾 Preuve</button>` : ''}<button class="btn sm" data-ok="${x.id}">✅ Valider</button><button class="btn sm ghost" data-ko="${x.id}">❌ Refuser</button></div>` : ''}</div>`).join('') || '<p class="muted small">Aucune dette</p>'}
