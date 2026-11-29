@@ -194,6 +194,17 @@ select.input{appearance:none;-webkit-appearance:none}
 .fm.live .fm-time{color:var(--red)}
 .fm-teams div{display:flex;align-items:center;gap:8px;font-size:14px;padding:2px 0}
 .fm-score div{font-weight:900;font-size:16px;text-align:right;padding:2px 0;font-variant-numeric:tabular-nums}
+.fm-links{grid-column:1 / -1;display:flex;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.fm-links a{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--acc);text-decoration:none;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 4px}
+.chips.small .chip{min-width:auto;flex:0 0 auto;padding:9px 12px;font-size:13px}
+.chips.small{flex-wrap:nowrap;overflow-x:auto}
+.st-table{width:100%;border-collapse:collapse;font-size:13px}
+.st-table th{color:var(--muted);font-weight:600;font-size:11px;text-align:center;padding:6px 2px}
+.st-table th:nth-child(2){text-align:left}
+.st-table td{padding:8px 2px;border-top:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
+.st-table td.tm{text-align:left;display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap;overflow:hidden;max-width:150px}
+.st-table td.pts{font-weight:900;color:var(--acc)}
+.st-table td.pos{color:var(--muted);font-weight:700;width:24px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:#eef7f1;color:#07120c;padding:13px 18px;border-radius:14px;font-weight:700;z-index:100;max-width:92%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14px}
 </style>
 </head>
@@ -549,7 +560,25 @@ function openFoot() {
   if (windows.some(w => w.key === 'foot')) return;
   let tab = 'live';
   openWin('Foot en direct', (body, win) => {
+    const LEAGUES = [['FL1', 'Ligue 1'], ['PL', 'Premier League'], ['PD', 'Liga'], ['SA', 'Serie A'], ['BL1', 'Bundesliga'], ['CL', 'Ligue des champions'], ['DED', 'Eredivisie'], ['PPL', 'Portugal']];
+    let league = 'FL1';
+    const tabsHTML = () => `<div class="tabs">
+          <button data-t="live" class="${tab === 'live' ? 'on' : ''}">🔴 Direct</button>
+          <button data-t="today" class="${tab === 'today' ? 'on' : ''}">Aujourd'hui</button>
+          <button data-t="next" class="${tab === 'next' ? 'on' : ''}">Demain</button>
+          <button data-t="table" class="${tab === 'table' ? 'on' : ''}">🏆</button></div>`;
+    const drawTable = async () => {
+      body.innerHTML = tabsHTML() + `<div class="chips small">${LEAGUES.map(([c, n]) => `<button class="chip ${c === league ? 'on' : ''}" data-l="${c}">${n}</button>`).join('')}</div><div class="st-box"><p class="muted center pad">Chargement du classement…</p></div>`;
+      let d; try { d = await (await fetch('/api/standings?c=' + league)).json(); } catch { d = { error: 'Connexion impossible', table: [] }; }
+      const box = $('.st-box', body); if (!box || tab !== 'table') return;
+      if (d.enabled === false) { box.innerHTML = '<p class="muted center pad">Ajoute la variable FOOTBALL_DATA_KEY dans Railway.</p>'; return; }
+      if (!d.table?.length) { box.innerHTML = `<p class="muted center pad">${d.error ? '⚠️ ' + esc(d.error) : 'Classement indisponible'}</p>`; return; }
+      box.innerHTML = `<div class="card pad"><table class="st-table"><tr><th>#</th><th>Équipe</th><th>J</th><th>Diff</th><th>Pts</th></tr>
+        ${d.table.map(t => `<tr><td class="pos">${t.position}</td><td class="tm">${crest(t.crest)}${esc(t.team)}</td><td>${t.played}</td><td>${t.gd > 0 ? '+' : ''}${t.gd}</td><td class="pts">${t.points}</td></tr>`).join('')}</table></div>
+        <p class="muted small center">Source football-data.org</p>`;
+    };
     const draw = async force => {
+      if (tab === 'table') return drawTable();
       const data = await loadFoot(force);
       if (!data?.enabled) { body.innerHTML = '<p class="muted center pad">Le direct foot n\'est pas encore activé. Ajoute la variable FOOTBALL_DATA_KEY dans Railway.</p>'; return; }
       if (data.error && !data.matches.length) { body.innerHTML = `<p class="muted center pad">⚠️ ${esc(data.error)}</p>`; return; }
@@ -564,17 +593,24 @@ function openFoot() {
       body.innerHTML = `<div class="tabs">
           <button data-t="live" class="${tab === 'live' ? 'on' : ''}">🔴 Direct (${nLive})</button>
           <button data-t="today" class="${tab === 'today' ? 'on' : ''}">Aujourd'hui</button>
-          <button data-t="next" class="${tab === 'next' ? 'on' : ''}">Demain</button></div>
+          <button data-t="next" class="${tab === 'next' ? 'on' : ''}">Demain</button>
+          <button data-t="table" class="${tab === 'table' ? 'on' : ''}">🏆</button></div>
         ${Object.keys(groups).length ? Object.entries(groups).map(([c, g]) => `<div class="comp-h">${g.emblem ? `<img src="${esc(g.emblem)}" alt="">` : ''}${esc(c)}</div>
           ${g.items.map(m => `<div class="fm ${FOOT_LIVE.includes(m.status) ? 'live' : ''}">
             <div class="fm-time">${esc(footTime(m))}</div>
             <div class="fm-teams"><div>${crest(m.homeCrest)}${esc(m.home)}</div><div>${crest(m.awayCrest)}${esc(m.away)}</div></div>
-            <div class="fm-score"><div>${sc(m.scoreHome)}</div><div>${sc(m.scoreAway)}</div></div></div>`).join('')}`).join('')
+            <div class="fm-score"><div>${sc(m.scoreHome)}</div><div>${sc(m.scoreAway)}</div></div>
+            <div class="fm-links">${m.status === 'FINISHED'
+              ? `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.home + ' ' + m.away + ' résumé')}" target="_blank" rel="noopener">🎬 Résumé</a>`
+              : `<a href="https://www.google.com/search?q=${encodeURIComponent(m.home + ' ' + m.away + ' diffusion chaîne TV')}" target="_blank" rel="noopener">📺 Où regarder ?</a>`}</div></div>`).join('')}`).join('')
           : `<p class="muted center empty">${tab === 'live' ? 'Aucun match en direct en ce moment' : 'Aucun match'}</p>`}
         <p class="muted small center">Mis à jour ${data.updated ? hhmm(data.updated) : ''} · actualisation automatique · source football-data.org</p>`;
     };
-    body.onclick = e => { const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; draw(); } };
-    const timer = setInterval(() => draw(true), 60000);
+    body.onclick = e => {
+      const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; draw(); return; }
+      const l = e.target.closest('[data-l]'); if (l) { league = l.dataset.l; drawTable(); }
+    };
+    const timer = setInterval(() => { if (tab !== 'table') draw(true); }, 60000);
     win.onClose = () => clearInterval(timer);
     body.innerHTML = '<p class="muted center pad">Chargement des matchs…</p>'; draw();
   }, 'foot');
