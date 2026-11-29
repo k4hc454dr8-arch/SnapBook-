@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
 
@@ -10,9 +11,65 @@ const TWITCH_SECRET = process.env.TWITCH_CLIENT_SECRET || '';
 app.get('/config.js', (req, res) => {
   const config = {
     url: process.env.SUPABASE_URL || '',
-    key: process.env.SUPABASE_ANON_KEY || ''
+    key: process.env.SUPABASE_ANON_KEY || '',
+    premiumLink: process.env.STRIPE_PAYMENT_LINK || '',
+    premiumPrice: process.env.PREMIUM_PRICE || '5,99 €/mois',
+    portalLink: process.env.STRIPE_PORTAL_LINK || ''
   };
   res.type('application/javascript').send('window.SNAPBOOK_CONFIG = ' + JSON.stringify(config) + ';');
+});
+
+// ---------- Premium : webhook Stripe ----------
+// Stripe prévient le serveur quand un joueur s'abonne ou résilie.
+const STRIPE_WH_SECRET = process.env.STRIPE_WEBHOOK_SECRET || '';
+const SB_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || '';
+
+function verifyStripe(raw, header, secret) {
+  if (!header || !secret) return false;
+  let t = null; const sigs = [];
+  for (const part of header.split(',')) {
+    const [k, v] = part.split('=');
+    if (k === 't') t = v; else if (k === 'v1') sigs.push(v);
+  }
+  if (!t || !sigs.length) return false;
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 600) return false;       // 10 min max
+  const expected = crypto.createHmac('sha256', secret).update(`${t}.${raw}`).digest('hex');
+  return sigs.some(s => s.length === expected.length && crypto.timingSafeEqual(Buffer.from(s), Buffer.from(expected)));
+}
+
+async function setPremium(filter, values) {
+  const headers = { apikey: SB_SERVICE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' };
+  if (SB_SERVICE_KEY.startsWith('eyJ')) headers.Authorization = 'Bearer ' + SB_SERVICE_KEY;
+  const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/profiles?${filter}`, {
+    method: 'PATCH', headers, body: JSON.stringify(values)
+  });
+  if (!r.ok) throw new Error('Supabase ' + r.status + ' ' + (await r.text()));
+}
+
+app.post('/api/stripe-webhook', express.raw({ type: '*/*' }), async (req, res) => {
+  const raw = req.body.toString('utf8');
+  if (!verifyStripe(raw, req.get('stripe-signature'), STRIPE_WH_SECRET)) return res.status(400).send('Signature invalide');
+  let event; try { event = JSON.parse(raw); } catch { return res.status(400).send('JSON invalide'); }
+  const o = event.data?.object || {};
+  try {
+    if (event.type === 'checkout.session.completed' && o.client_reference_id) {
+      const uid = String(o.client_reference_id);
+      if (/^[0-9a-f-]{36}$/i.test(uid)) {
+        await setPremium(`id=eq.${uid}`, { is_premium: true, stripe_customer: o.customer || null });
+        console.log('Premium activé pour', uid);
+      }
+    } else if (event.type === 'customer.subscription.deleted' && o.customer) {
+      await setPremium(`stripe_customer=eq.${encodeURIComponent(o.customer)}`, { is_premium: false });
+      console.log('Premium arrêté pour le client', o.customer);
+    } else if (event.type === 'customer.subscription.updated' && o.customer) {
+      const active = ['active', 'trialing'].includes(o.status);
+      await setPremium(`stripe_customer=eq.${encodeURIComponent(o.customer)}`, { is_premium: active });
+    }
+    res.json({ received: true });
+  } catch (e) {
+    console.error('Webhook Stripe :', e.message);
+    res.status(500).send('Erreur');
+  }
 });
 
 // ---------- Vérification automatique Twitch ----------
