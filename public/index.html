@@ -226,6 +226,16 @@ select.input{appearance:none;-webkit-appearance:none}
 .shame-body .av{filter:grayscale(1);border:3px solid var(--red)}
 .shame-name{font-size:22px;font-weight:900}
 .shame p{margin-top:4px;font-size:14px}
+.av.gold{border:3px solid #ffcc33;box-shadow:0 0 12px rgba(255,204,51,.6)}
+.crown{font-size:.85em}
+.prem-card{background:linear-gradient(135deg,#3b2a00,#1a1300);border:2px solid #ffcc33;border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:10px}
+.prem-card h2{color:#ffcc33}
+.prem-card li{margin:6px 0 6px 18px}
+.btn.gold{background:linear-gradient(135deg,#ffd54a,#ffb300);color:#2a1d00}
+.form{display:flex;gap:5px;justify-content:center}
+.form span{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900}
+.form .W{background:var(--acc);color:#03140a}.form .L{background:var(--red);color:#fff}.form .D{background:#556;color:#fff}
+.tile.prem{background:linear-gradient(135deg,#3b2a00,#1a1300);border-color:#8a6d00}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:#eef7f1;color:#07120c;padding:13px 18px;border-radius:14px;font-weight:700;z-index:100;max-width:92%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14px}
 </style>
 </head>
@@ -295,7 +305,7 @@ function hue(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCode
 function av(name, cls = '') {
   const n = name || '?';
   const p = byName[String(n).toLowerCase()];
-  if (p?.avatar_path) return `<div class="av ${cls}"><img src="${esc(avatarUrl(p.avatar_path))}" alt="" loading="lazy"></div>`;
+  if (p?.avatar_path) return `<div class="av ${cls} ${p.is_premium ? 'gold' : ''}"><img src="${esc(avatarUrl(p.avatar_path))}" alt="" loading="lazy"></div>`;
   return `<div class="av ${cls}" style="background:linear-gradient(135deg,hsl(${hue(n)} 60% 38%),hsl(${(hue(n) + 40) % 360} 60% 24%))">${esc(n[0].toUpperCase())}</div>`;
 }
 const pname = id => players[id]?.username || 'Joueur supprimé';
@@ -329,7 +339,7 @@ function compress(file, max = 1400, quality = 0.8) {
 }
 function playerRow(p, sub) {
   const s = sub || (p.twitch ? '📺 twitch.tv/' + p.twitch : '');
-  return `<button class="p-row" data-user="${p.id}">${av(p.username)}<div class="p-txt"><b>${esc(p.username)}${p.is_admin ? ' <span class="tag-admin">ADMIN</span>' : ''}</b><small>${esc(s)}</small></div><span class="chev">›</span></button>`;
+  return `<button class="p-row" data-user="${p.id}">${av(p.username)}<div class="p-txt"><b>${p.is_premium ? '<span class="crown">👑</span> ' : ''}${esc(p.username)}${p.is_admin ? ' <span class="tag-admin">ADMIN</span>' : ''}</b><small>${esc(s)}</small></div><span class="chev">›</span></button>`;
 }
 function duelRow(d) {
   return `<button class="live-row" data-live="${d.id}"><div class="lr-players"><span>${esc(pname(d.player_a))}</span><b>${d.score_a} - ${d.score_b}</b><span>${esc(pname(d.player_b))}</span></div><small>🔴 ${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}${d.status === 'dispute' ? ' · ⚖️ litige' : ''}</small></button>`;
@@ -382,6 +392,50 @@ function openRules(force) {
       try { await rpc('accept_rules'); await loadPlayers(); toast('Règlement accepté ✅'); closeWin(win); } catch { b.disabled = false; }
     };
   }, 'rules');
+}
+
+// ======================= PREMIUM =======================
+function openPremium() {
+  openWin('Premium', (body, win) => {
+    const draw = () => {
+      const p = me.profile;
+      const perks = `<ul>
+        <li>👑 <b>Badge et cadre doré</b> sur ton profil, visibles par tous</li>
+        <li>📊 <b>Statistiques avancées</b> : séries de victoires, forme du moment, ta victime préférée et ta bête noire</li>
+        <li>🎟️ <b>10 codes d'invitation</b> au lieu de 5</li>
+        <li>❤️ Tu soutiens le développement de SnapBook</li></ul>`;
+      if (p.is_premium) {
+        body.innerHTML = `<div class="prem-card"><h2>👑 Tu es Premium</h2><p>Merci pour ton soutien ! Tes avantages :</p>${perks}
+          ${cfg.portalLink ? `<a class="btn ghost" href="${esc(cfg.portalLink)}" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a>` : '<p class="muted small">Pour résilier, utilise le lien reçu par email de Stripe.</p>'}</div>`;
+        return;
+      }
+      if (!cfg.premiumLink) { body.innerHTML = `<div class="prem-card"><h2>👑 SnapBook Premium</h2>${perks}<p class="muted small">Bientôt disponible.</p></div>`; return; }
+      const link = `${cfg.premiumLink}?client_reference_id=${encodeURIComponent(me.id)}${me.email ? '&prefilled_email=' + encodeURIComponent(me.email) : ''}`;
+      body.innerHTML = `<div class="prem-card"><h2>👑 SnapBook Premium</h2>${perks}
+        <a class="btn gold big" href="${esc(link)}" target="_blank" rel="noopener">Passer Premium · ${esc(cfg.premiumPrice)}</a>
+        <p class="muted small center">Paiement sécurisé par carte avec Stripe. Sans engagement, résiliable à tout moment. Ton Premium s'active automatiquement après le paiement.</p></div>`;
+    };
+    listen(win, () => { });
+    const t = setInterval(async () => { const was = me.profile.is_premium; await loadPlayers(); if (me.profile.is_premium !== was) { draw(); refreshDashboard(); if (me.profile.is_premium) toast('👑 Bienvenue dans le Premium !', 5000); } }, 5000);
+    const prev = win.onClose; win.onClose = () => { clearInterval(t); prev && prev(); };
+    draw();
+  });
+}
+async function advancedStats(uid) {
+  const { data } = await sb.from('duels').select('*').eq('status', 'finished').or(`player_a.eq.${uid},player_b.eq.${uid}`).order('ended_at', { ascending: true }).limit(500);
+  const list = data || [];
+  let cur = 0, best = 0; const beat = {}, lostTo = {};
+  const res = list.map(d => {
+    const opp = d.player_a === uid ? d.player_b : d.player_a;
+    const r = !d.winner ? 'D' : d.winner === uid ? 'W' : 'L';
+    if (r === 'W') { cur = cur >= 0 ? cur + 1 : 1; beat[opp] = (beat[opp] || 0) + 1; }
+    else if (r === 'L') { cur = cur <= 0 ? cur - 1 : -1; lostTo[opp] = (lostTo[opp] || 0) + 1; }
+    else cur = 0;
+    best = Math.max(best, cur);
+    return r;
+  });
+  const top = o => { const e = Object.entries(o).sort((a, b) => b[1] - a[1])[0]; return e ? `${pname(e[0])} (${e[1]})` : '—'; };
+  return { form: res.slice(-10), cur, best, victim: top(beat), nemesis: top(lostTo) };
 }
 
 // ======================= MAUVAIS PAYEURS =======================
@@ -589,7 +643,7 @@ async function renderDashboard() {
   const live = duels.filter(d => d.status !== 'pending');
 
   $('#dash').innerHTML = `
-    <section class="hero"><div><small class="muted">Salut 👋</small><h1>${esc(me.profile.username)}</h1>${trustBadge(myTrust)}</div>${av(me.profile.username, 'lg')}</section>
+    <section class="hero"><div><small class="muted">Salut 👋</small><h1>${me.profile.is_premium ? '👑 ' : ''}${esc(me.profile.username)}</h1>${trustBadge(myTrust)}</div>${av(me.profile.username, 'lg')}</section>
     ${!hasPay(me.profile) ? '<button class="alert click" data-open="settings">💳 <b>Ajoute ton IBAN ou accepte les espèces</b> dans Paramètres pour pouvoir jouer. Touche ici.</button>' : ''}
     ${debts.filter(x => x.debtor === me.id && x.status === 'open').map(x => `<button class="alert click" data-open="accounts">${isLate(x) ? '🚨' : x.is_credit ? '💎' : '⏰'} Tu dois <b>${x.amount}</b> à ${esc(pname(x.creditor))} · ${isLate(x) ? `<b>EN RETARD de ${Math.floor((Date.now() - new Date(x.due_at)) / 864e5)} j</b> · exclusion à 15 j` : x.is_credit ? `crédit jusqu'au <b>${new Date(x.due_at).toLocaleDateString('fr-FR')}</b> · date dépassée = exclusion` : 'il te reste <b>' + hoursLeft(x.due_at) + ' h</b>'}. Touche pour payer.</button>`).join('')}
     ${lateFilleuls.map(x => `<div class="alert">👥 Ton invité <b>${esc(pname(x.debtor))}</b> doit ${x.amount} à ${esc(pname(x.creditor))} et il est en retard. Tant qu'il n'a pas payé, tu ne peux plus inviter personne.</div>`).join('')}
@@ -609,6 +663,7 @@ async function renderDashboard() {
       ${tile('ranking', '🏆', 'Classement', 'Les meilleurs joueurs')}
       ${tile('accounts', '💰', 'Comptes', 'Qui doit quoi')}
       ${tile('settings', '⚙️', 'Paramètres', 'Mon compte')}
+      ${tile('premium', '👑', me.profile.is_premium ? 'Premium actif' : 'Passer Premium', me.profile.is_premium ? 'Merci pour ton soutien !' : 'Badge doré, stats avancées…', 'main prem')}
       ${tile('shame', '🚫', 'Mauvais payeurs', 'Exclus et retards', 'main')}
       ${me.profile.is_admin ? tile('admin', '🛠️', 'Admin', 'Matchs, litiges, joueurs', 'main') : ''}
     </div>
@@ -616,7 +671,7 @@ async function renderDashboard() {
     ${live.length ? live.map(duelRow).join('') : '<p class="muted center empty">Aucun match en cours pour l\'instant</p>'}`;
 }
 
-const OPEN = { shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
+const OPEN = { premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
 $('#dash').addEventListener('click', async e => {
   const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel]');
   if (!t) return;
@@ -1194,9 +1249,22 @@ function openProfile(uid) {
         <div class="stats"><div><b>${st.played}</b><small>Matchs</small></div><div><b>${st.wins}</b><small>Victoires</small></div><div><b>${st.played ? Math.round(st.wins * 100 / st.played) : 0}%</b><small>Réussite</small></div><div><b class="${st.net > 0 ? 'pos' : st.net < 0 ? 'neg' : ''}">${st.net > 0 ? '+' : ''}${st.net}</b><small>Gains</small></div></div>
         ${uid !== me.id && !p.is_banned ? '<button class="btn big challenge-btn">⚔️ Défier</button>' : ''}
       </div>
+      <div class="adv"></div>
       <h3 class="sec">Derniers matchs</h3>
       ${(hist.data || []).map(d => { const opp = d.player_a === uid ? d.player_b : d.player_a; const res = !d.winner ? '🤝 Nul' : d.winner === uid ? '✅ Victoire' : '❌ Défaite'; const sc = d.player_a === uid ? `${d.score_a}-${d.score_b}` : `${d.score_b}-${d.score_a}`; return `<div class="hist">${res} ${sc} vs ${esc(pname(opp))}<small>${esc(d.game)} · ${ago(d.ended_at)}</small></div>`; }).join('') || '<p class="muted small">Aucun match terminé</p>'}`;
     const c = $('.challenge-btn', body); if (c) c.onclick = () => openDuel(uid);
+    const adv = $('.adv', body);
+    if (me.profile.is_premium) {
+      const a = await advancedStats(uid);
+      adv.innerHTML = `<div class="prem-card"><b>📊 Stats avancées 👑</b>
+        <div class="form">${a.form.length ? a.form.map(r => `<span class="${r}">${r === 'W' ? 'V' : r === 'L' ? 'D' : 'N'}</span>`).join('') : '<small class="muted">Pas encore de match</small>'}</div>
+        <p class="small">🔥 Série actuelle : <b>${a.cur > 0 ? a.cur + ' victoire(s)' : a.cur < 0 ? -a.cur + ' défaite(s)' : '—'}</b> · Record : <b>${a.best}</b> victoires d'affilée</p>
+        <p class="small">😈 Victime préférée : <b>${esc(a.victim)}</b></p>
+        <p class="small">😱 Bête noire : <b>${esc(a.nemesis)}</b></p></div>`;
+    } else {
+      adv.innerHTML = `<button class="prem-card" data-open-prem style="text-align:left;color:inherit"><b>📊 Stats avancées 👑</b><span class="small">Séries, forme du moment, victime préférée, bête noire… Réservé aux membres Premium. Touche pour découvrir.</span></button>`;
+      $('[data-open-prem]', adv).onclick = () => openPremium();
+    }
   });
 }
 
