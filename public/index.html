@@ -219,6 +219,17 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+.bubbles{display:flex;flex-direction:column;gap:6px}
+.bub{max-width:80%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.35;word-wrap:break-word;white-space:pre-wrap;background:var(--card);border:1px solid var(--line);align-self:flex-start}
+.bub.mine{align-self:flex-end;background:linear-gradient(135deg,#1f7a4a,#0e5a6e);border-color:transparent}
+.bub small{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.bub .who{display:block;font-size:12px;font-weight:800;color:var(--acc);margin-bottom:2px}
+.chat-bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg2);max-width:640px;width:100%;margin:0 auto}
+.chat-bar textarea{flex:1;resize:none;height:46px;max-height:120px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:16px inherit;font-family:inherit;outline:none}
+.chat-bar button{width:52px;border-radius:14px;border:0;background:var(--acc);color:#03140a;font-size:20px;font-weight:900}
+.unread{background:var(--red);color:#fff;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:900;margin-left:auto}
+.quick-msg{display:flex;flex-wrap:wrap;gap:6px}
+.quick-msg button{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:99px;padding:7px 11px;font-size:13px;font-family:inherit}
 .install{background:linear-gradient(135deg,rgba(57,255,136,.14),rgba(0,194,255,.14));border:1px solid rgba(57,255,136,.45);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;font-size:14px;margin-bottom:12px;text-align:left;width:100%}
 .install b{font-size:16px}
 .alert.click{cursor:pointer;display:block;width:100%;text-align:left;color:#ffb3ba;font-family:inherit}
@@ -357,6 +368,122 @@ function streamBox(uid) {
   const p = players[uid] || {}, ch = p.twitch || '';
   const player = ch ? `<iframe src="https://player.twitch.tv/?channel=${encodeURIComponent(ch)}&parent=${encodeURIComponent(location.hostname)}&muted=true&autoplay=true" allow="autoplay; fullscreen" allowfullscreen></iframe>` : '<div class="st-off">Pas de Twitch</div>';
   return `<div class="stream" data-ch="${esc(ch)}"><div class="st-head"><b>${esc(p.username || '?')}</b><span class="st-status"></span></div>${player}<div class="st-psn">PSN attendu : <b>${esc(p.username || '?')}</b></div></div>`;
+}
+
+// ======================= MESSAGES =======================
+let unread = {};            // id de l'expéditeur -> nombre de messages non lus
+let openChatWith;           // undefined = aucune discussion ouverte, null = salon général
+const unreadTotal = () => Object.values(unread).reduce((a, b) => a + b, 0);
+async function loadUnread() {
+  const { data } = await sb.from('messages').select('sender').eq('recipient', me.id).is('read_at', null);
+  unread = {}; (data || []).forEach(m => unread[m.sender] = (unread[m.sender] || 0) + 1);
+}
+function onMessage(m) {
+  if (!m || !me) return;
+  emit('msg', m);
+  if (m.recipient === me.id && openChatWith !== m.sender) {
+    unread[m.sender] = (unread[m.sender] || 0) + 1;
+    toast(`💬 ${pname(m.sender)} : ${m.body.length > 60 ? m.body.slice(0, 60) + '…' : m.body}`, 4500);
+    refreshDashboard();
+  }
+}
+const msgTime = d => { const x = new Date(d); return x.toDateString() === new Date().toDateString() ? hhmm(x) : x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + hhmm(x); };
+
+function openMessages() {
+  openWin('Messages', (body, win) => {
+    async function draw() {
+      const [dm, gen] = await Promise.all([
+        sb.from('messages').select('*').not('recipient', 'is', null).order('created_at', { ascending: false }).limit(300),
+        sb.from('messages').select('*').is('recipient', null).order('created_at', { ascending: false }).limit(1)
+      ]);
+      if (!body.isConnected) return;
+      const convos = {};
+      (dm.data || []).forEach(m => { const other = m.sender === me.id ? m.recipient : m.sender; if (!convos[other]) convos[other] = m; });
+      const g = (gen.data || [])[0];
+      const preview = m => m ? `${m.sender === me.id ? 'Toi : ' : ''}${esc(m.body.length > 45 ? m.body.slice(0, 45) + '…' : m.body)}` : '';
+      body.innerHTML = `
+        <button class="btn big m-new">✏️ Nouveau message</button>
+        <button class="p-row" data-chat="general"><span class="av" style="display:flex;align-items:center;justify-content:center;font-size:22px">📢</span><div class="p-txt"><b>Salon général</b><small>${g ? `${esc(pname(g.sender))} : ${esc(g.body.length > 40 ? g.body.slice(0, 40) + '…' : g.body)}` : 'Parle à tout le groupe'}</small></div><span class="chev">›</span></button>
+        <h3 class="sec">Discussions privées</h3>
+        ${Object.entries(convos).map(([uid, m]) => `<button class="p-row" data-chat="${uid}">${av(pname(uid))}<div class="p-txt"><b>${esc(pname(uid))}</b><small>${preview(m)} · ${msgTime(m.created_at)}</small></div>${unread[uid] ? `<span class="unread">${unread[uid]}</span>` : '<span class="chev">›</span>'}</button>`).join('') || '<p class="muted center empty">Aucune discussion. Touche « Nouveau message » 👆</p>'}`;
+    }
+    body.onclick = e => {
+      if (e.target.closest('.m-new')) return pickRecipient();
+      const r = e.target.closest('[data-chat]'); if (!r) return;
+      openChat(r.dataset.chat === 'general' ? null : r.dataset.chat);
+    };
+    listen(win, type => { if (type === 'msg' || type === 'read') draw(); });
+    body.innerHTML = '<p class="muted center">Chargement…</p>';
+    draw();
+  }, 'messages');
+}
+
+function pickRecipient() {
+  openWin('Nouveau message', (body, win) => {
+    body.innerHTML = `<input class="input m-search" placeholder="🔎 Rechercher un joueur…" autocomplete="off" autocapitalize="off"><div class="m-list"></div>`;
+    const draw = () => {
+      const t = $('.m-search', body).value.trim().toLowerCase();
+      const list = Object.values(players).filter(p => p.id !== me.id && !p.is_banned && (!t || p.username.toLowerCase().includes(t))).sort((a, b) => a.username.localeCompare(b.username));
+      $('.m-list', body).innerHTML = list.map(p => playerRow(p)).join('') || '<p class="muted center empty">Aucun joueur trouvé</p>';
+    };
+    $('.m-search', body).oninput = draw; draw();
+    $('.m-list', body).onclick = e => { const r = e.target.closest('[data-user]'); if (r) { closeWin(win); openChat(r.dataset.user); } };
+  });
+}
+
+function openChat(uid) {
+  const general = uid == null;
+  if (!general && !players[uid]) return toast('Joueur introuvable');
+  openWin(general ? '📢 Salon général' : pname(uid), (body, win) => {
+    const prevChat = openChatWith; openChatWith = general ? null : uid;
+    body.innerHTML = `${general ? '' : `<button class="p-row c-prof" style="padding:8px">${av(pname(uid))}<div class="p-txt"><b>${esc(pname(uid))}</b><small>Voir son profil</small></div><span class="chev">›</span></button>`}
+      <div class="bubbles"><p class="muted center">Chargement…</p></div>`;
+    const bar = document.createElement('div'); bar.className = 'chat-bar';
+    bar.innerHTML = `<textarea maxlength="500" placeholder="${general ? 'Message à tout le groupe…' : 'Écris ton message…'}" rows="1"></textarea><button aria-label="Envoyer">➤</button>`;
+    win.el.appendChild(bar);
+    const ta = $('textarea', bar), sendBtn = $('button', bar), list = $('.bubbles', body);
+    const prof = $('.c-prof', body); if (prof) prof.onclick = () => openProfile(uid);
+    const seen = new Set();
+    const bubble = m => `<div class="bub ${m.sender === me.id ? 'mine' : ''}">${general && m.sender !== me.id ? `<span class="who">${esc(pname(m.sender))}</span>` : ''}${esc(m.body)}<small>${msgTime(m.created_at)}</small></div>`;
+    const toBottom = () => { body.scrollTop = body.scrollHeight; };
+    const quick = () => general ? '' : `<div class="quick-msg">${['Tu as la PS4 ou la PS5 ? 🎮', 'Tu joues à FIFA 26 ou FIFA 27 ?', 'Dispo pour un match ? ⚔️', 'Je te lance le défi maintenant 🔥'].map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
+    async function markRead() { if (!general && unread[uid]) { delete unread[uid]; try { await sb.rpc('mark_read', { p_from: uid }); } catch { } emit('read'); refreshDashboard(); } }
+    async function load() {
+      let q = sb.from('messages').select('*').order('created_at', { ascending: false }).limit(100);
+      q = general ? q.is('recipient', null) : q.or(`and(sender.eq.${me.id},recipient.eq.${uid}),and(sender.eq.${uid},recipient.eq.${me.id})`);
+      const { data } = await q;
+      const msgs = (data || []).reverse(); msgs.forEach(m => seen.add(m.id));
+      list.innerHTML = msgs.length ? msgs.map(bubble).join('') : `<p class="muted center empty">${general ? 'Aucun message. Lance la discussion ! 👋' : 'Aucun message. Dis bonjour 👋'}</p>${quick()}`;
+      toBottom(); markRead();
+    }
+    function add(m) {
+      if (seen.has(m.id)) return; seen.add(m.id);
+      const empty = list.querySelector('.empty'); if (empty) list.innerHTML = '';
+      list.insertAdjacentHTML('beforeend', bubble(m)); toBottom();
+    }
+    listen(win, (type, m) => {
+      if (type !== 'msg') return;
+      const mine = general ? m.recipient == null : (m.recipient != null && ((m.sender === uid && m.recipient === me.id) || (m.sender === me.id && m.recipient === uid)));
+      if (mine) { add(m); markRead(); }
+    });
+    async function send(text) {
+      const v = (text ?? ta.value).trim(); if (!v) return;
+      sendBtn.disabled = true;
+      try {
+        const id = await rpc('send_message', { p_to: general ? null : uid, p_body: v });
+        add({ id, sender: me.id, recipient: general ? null : uid, body: v, created_at: new Date().toISOString() });
+        if (text == null) ta.value = '';
+        ta.style.height = '';
+      } catch { }
+      sendBtn.disabled = false; ta.focus();
+    }
+    sendBtn.onclick = () => send();
+    ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); send(); } };
+    ta.oninput = () => { ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; };
+    list.onclick = e => { const b = e.target.closest('[data-q]'); if (b) send(b.dataset.q); };
+    const prevClose = win.onClose; win.onClose = () => { openChatWith = prevChat; prevClose && prevClose(); };
+    load();
+  });
 }
 
 // ======================= LIVES TWITCH =======================
@@ -571,7 +698,7 @@ async function onSession(session) {
     if (!data) { show('setup'); return; }
     if (data.is_banned) { toast("Ton compte a été exclu par l'admin", 5000); await sb.auth.signOut(); return; }
     me.profile = data;
-    await loadPlayers();
+    await loadPlayers(); await loadUnread();
     show('app'); startRealtime(); renderDashboard();
     if (!me.profile.rules_accepted_at) setTimeout(() => openRules(true), 400);
     const refreshFoot = async () => { await loadFoot(true); const slot = $('.foot-slot'); if (slot) slot.innerHTML = footStripHTML(footData); };
@@ -716,7 +843,8 @@ function startRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'duels' }, p => onDuel(p.new))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'duel_events' }, p => emit('event', p.new))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'debts' }, p => { emit('debt', p.new); refreshDashboard(); })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => loadPlayers())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => { await loadPlayers(); refreshDashboard(); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => onMessage(p.new))
     .subscribe();
 }
 function stopRealtime() { if (channel) { sb.removeChannel(channel); channel = null; } }
@@ -754,6 +882,7 @@ async function renderDashboard() {
     getTrust(me.id),
     filleuls.length ? sb.from('debts').select('*').eq('status', 'open').lt('due_at', new Date().toISOString()).in('debtor', filleuls) : Promise.resolve({ data: [] })
   ]);
+  try { await loadUnread(); } catch { }
   const myTrust = tr, lateFilleuls = fr.data || [];
   const duels = dr.data || [], debts = br.data || [];
   duels.forEach(d => lastStatus[d.id] = d.status);
@@ -782,6 +911,7 @@ async function renderDashboard() {
     <div class="foot-slot">${footStripHTML(footData)}</div>
     <div class="tiles">
       ${tile('game', '🎮', 'Game', 'Choisis un joueur et lance un duel', 'main')}
+      ${tile('messages', '💬', unreadTotal() ? `Messages <span class="unread">${unreadTotal()}</span>` : 'Messages', unreadTotal() ? 'Tu as des messages non lus' : 'Discute avec les membres', 'main')}
       ${tile('foot', '📺', 'Foot en direct', 'Tous les matchs et scores', 'main')}
       ${tile('lives', '🟣', 'Lives Twitch', 'Les membres en direct', 'main')}
       ${tile('register', '👥', 'Invitation', 'Inviter des amis')}
@@ -796,7 +926,7 @@ async function renderDashboard() {
     ${live.length ? live.map(duelRow).join('') : '<p class="muted center empty">Aucun match en cours pour l\'instant</p>'}`;
 }
 
-const OPEN = { lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
+const OPEN = { messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
 $('#dash').addEventListener('click', async e => {
   const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel]');
   if (!t) return;
@@ -936,6 +1066,7 @@ function openDuel(uid) {
     const chips = (group, list, sel) => `<div class="chips" data-group="${group}">${list.map(v => `<button class="chip ${v === sel ? 'on' : ''}" data-v="${v}">${v}</button>`).join('')}</div>`;
     body.innerHTML = `
       <div class="vs"><div>${av(me.profile.username, 'lg')}<b>${esc(me.profile.username)}</b></div><div class="vs-txt">VS</div><div>${av(p.username, 'lg')}<b>${esc(p.username)}</b></div></div>
+      <button class="btn ghost sm d-msg">💬 Demander à ${esc(p.username)} sa console et son jeu</button>
       <p class="lbl">Console</p>${chips('console', CONSOLES, consoleSel)}
       <p class="lbl">Jeu</p>${chips('game', GAMES, game)}
       <p class="lbl">Mise</p>
@@ -952,6 +1083,7 @@ function openDuel(uid) {
     $('.max-info', body).innerHTML = `🛡️ Mise max entre vous : <b>${maxStake}</b> (selon vos niveaux de confiance)`;
     body.querySelectorAll('[data-q]').forEach(b => { if (Number(b.dataset.q) > maxStake) b.style.opacity = .35; });
     setStake(Math.min(stake, maxStake));
+    $('.d-msg', body).onclick = () => openChat(uid);
     body.onclick = async e => {
       const chip = e.target.closest('.chip');
       if (chip) {
@@ -1380,12 +1512,13 @@ function openProfile(uid) {
         ${trustBadge(tr)}
         <p class="muted small">✅ ${tr.on_time} paiement${tr.on_time > 1 ? 's' : ''} à l'heure · ⏱️ ${tr.late} retard${tr.late > 1 ? 's' : ''}</p>
         <div class="stats"><div><b>${st.played}</b><small>Matchs</small></div><div><b>${st.wins}</b><small>Victoires</small></div><div><b>${st.played ? Math.round(st.wins * 100 / st.played) : 0}%</b><small>Réussite</small></div><div><b class="${st.net > 0 ? 'pos' : st.net < 0 ? 'neg' : ''}">${st.net > 0 ? '+' : ''}${st.net}</b><small>Gains</small></div></div>
-        ${uid !== me.id && !p.is_banned ? '<button class="btn big challenge-btn">⚔️ Défier</button>' : ''}
+        ${uid !== me.id && !p.is_banned ? '<button class="btn big challenge-btn">⚔️ Défier</button><button class="btn ghost msg-btn">💬 Envoyer un message</button>' : ''}
       </div>
       <div class="adv"></div>
       <h3 class="sec">Derniers matchs</h3>
       ${(hist.data || []).map(d => { const opp = d.player_a === uid ? d.player_b : d.player_a; const res = !d.winner ? '🤝 Nul' : d.winner === uid ? '✅ Victoire' : '❌ Défaite'; const sc = d.player_a === uid ? `${d.score_a}-${d.score_b}` : `${d.score_b}-${d.score_a}`; return `<div class="hist">${res} ${sc} vs ${esc(pname(opp))}<small>${esc(d.game)} · ${ago(d.ended_at)}</small></div>`; }).join('') || '<p class="muted small">Aucun match terminé</p>'}`;
     const c = $('.challenge-btn', body); if (c) c.onclick = () => openDuel(uid);
+    const mb = $('.msg-btn', body); if (mb) mb.onclick = () => openChat(uid);
     const adv = $('.adv', body);
     if (me.profile.is_premium) {
       const a = await advancedStats(uid);
