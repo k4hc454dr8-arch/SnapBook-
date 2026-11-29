@@ -219,6 +219,10 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+.tro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tro{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:3px;opacity:.35;filter:grayscale(1)}
+.tro.ok{opacity:1;filter:none;border-color:rgba(255,204,51,.6);background:linear-gradient(135deg,#2a2100,#111e17)}
+.tro span{font-size:26px}.tro b{font-size:12px}.tro small{font-size:10px;color:var(--muted)}
 .bubbles{display:flex;flex-direction:column;gap:6px}
 .bub{max-width:80%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.35;word-wrap:break-word;white-space:pre-wrap;background:var(--card);border:1px solid var(--line);align-self:flex-start}
 .bub.mine{align-self:flex-end;background:linear-gradient(135deg,#1f7a4a,#0e5a6e);border-color:transparent}
@@ -230,8 +234,8 @@ select.input{appearance:none;-webkit-appearance:none}
 .unread{background:var(--red);color:#fff;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:900;margin-left:auto}
 .quick-msg{display:flex;flex-wrap:wrap;gap:6px}
 .quick-msg button{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:99px;padding:7px 11px;font-size:13px;font-family:inherit}
-.install{background:linear-gradient(135deg,rgba(57,255,136,.14),rgba(0,194,255,.14));border:1px solid rgba(57,255,136,.45);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;font-size:14px;margin-bottom:12px;text-align:left;width:100%}
-.install b{font-size:16px}
+.install,.push-box{background:linear-gradient(135deg,rgba(57,255,136,.14),rgba(0,194,255,.14));border:1px solid rgba(57,255,136,.45);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;font-size:14px;margin-bottom:12px;text-align:left;width:100%}
+.install b,.push-box b{font-size:16px}
 .alert.click{cursor:pointer;display:block;width:100%;text-align:left;color:#ffb3ba;font-family:inherit}
 .pp-btn{display:block;text-align:center;text-decoration:none;background:#0070e0;color:#fff;font-weight:800;padding:15px;border-radius:14px;font-size:16px}
 .copy-row{display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
@@ -370,6 +374,72 @@ function streamBox(uid) {
   return `<div class="stream" data-ch="${esc(ch)}"><div class="st-head"><b>${esc(p.username || '?')}</b><span class="st-status"></span></div>${player}<div class="st-psn">PSN attendu : <b>${esc(p.username || '?')}</b></div></div>`;
 }
 
+// ======================= NOTIFICATIONS =======================
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!cfg.vapidPublic;
+async function notify(kind, id) {
+  try {
+    if (!id) return;
+    const { data: { session } } = await sb.auth.getSession(); if (!session) return;
+    fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ kind, id }) }).catch(() => { });
+  } catch { }
+}
+function keyBytes(b64) {
+  const s = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+async function saveSub(sub) {
+  const j = sub.toJSON();
+  await rpc('save_push_sub', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+}
+async function enablePush() {
+  if (!pushSupported()) { toast(isIOS && !isStandalone() ? "📲 Installe d'abord SnapBook sur ton écran d'accueil, puis ouvre-le depuis l'icône" : 'Notifications non disponibles sur ce téléphone', 5000); return false; }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('Notifications refusées. Tu peux les autoriser dans les réglages du téléphone.', 5000); return false; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(cfg.vapidPublic) });
+    await saveSub(sub);
+    toast('🔔 Notifications activées !');
+    return true;
+  } catch (e) { toast('⚠️ ' + (e.message || 'Impossible d\'activer les notifications'), 5000); return false; }
+}
+async function disablePush() {
+  try {
+    const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+    if (sub) { await sb.rpc('delete_push_sub', { p_endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    toast('🔕 Notifications désactivées');
+  } catch { }
+}
+async function syncPush() {
+  try {
+    if (!pushSupported() || Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+    if (sub) await saveSub(sub);
+  } catch { }
+}
+function pushBanner() {
+  if (!cfg.vapidPublic) return '';
+  let later = 0; try { later = Number(localStorage.getItem('snap_push_later') || 0); } catch { }
+  if (Date.now() - later < 3 * 864e5) return '';
+  if (pushSupported() && Notification.permission === 'default')
+    return `<div class="push-box"><b>🔔 Active les notifications</b><span>Sois prévenu dès qu'un pote te défie ou t'écrit, même appli fermée.</span><button class="btn" data-open="push-on">🔔 Activer</button><button class="link" data-open="push-later">Plus tard</button></div>`;
+  if (isIOS && !isStandalone())
+    return `<div class="push-box"><b>🔔 Reçois les défis en notification</b><span>Installe SnapBook sur ton écran d'accueil (••• puis Partager ⬆️ puis « Sur l'écran d'accueil »), puis ouvre-le depuis l'icône.</span><button class="link" data-open="push-later">Plus tard</button></div>`;
+  return '';
+}
+async function renderPushSettings(box) {
+  if (!box) return;
+  if (!cfg.vapidPublic) { box.innerHTML = '<p class="muted small">Bientôt disponible.</p>'; return; }
+  if (!pushSupported()) { box.innerHTML = `<p class="muted small">${isIOS && !isStandalone() ? "📲 Installe d'abord SnapBook sur ton écran d'accueil, puis ouvre-le depuis l'icône pour activer les notifications." : 'Non disponible sur ce navigateur.'}</p>`; return; }
+  let on = false;
+  try { on = Notification.permission === 'granted' && !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription()); } catch { }
+  box.innerHTML = on
+    ? '<p class="muted small">✅ Activées sur ce téléphone : défis, défis acceptés et messages privés.</p><button class="btn ghost p-off">🔕 Désactiver</button>'
+    : `<p class="muted small">${Notification.permission === 'denied' ? 'Bloquées dans les réglages du téléphone. Autorise SnapBook dans Réglages > Notifications.' : 'Sois prévenu quand on te défie ou t\'écrit.'}</p><button class="btn p-on">🔔 Activer les notifications</button>`;
+  const b = $('.p-on', box) || $('.p-off', box);
+  if (b) b.onclick = async () => { b.disabled = true; on ? await disablePush() : await enablePush(); renderPushSettings(box); };
+}
+
 // ======================= MESSAGES =======================
 let unread = {};            // id de l'expéditeur -> nombre de messages non lus
 let openChatWith;           // undefined = aucune discussion ouverte, null = salon général
@@ -471,6 +541,7 @@ function openChat(uid) {
       sendBtn.disabled = true;
       try {
         const id = await rpc('send_message', { p_to: general ? null : uid, p_body: v });
+        if (!general) notify('msg', id);
         add({ id, sender: me.id, recipient: general ? null : uid, body: v, created_at: new Date().toISOString() });
         if (text == null) ta.value = '';
         ta.style.height = '';
@@ -528,12 +599,13 @@ function openLives() {
 
 // ======================= RÈGLEMENT & CONFIANCE =======================
 const RULES_HTML = `<ul>
+  <li><b>Mises</b> : minimum 10, maximum 500 selon ton niveau.</li>
   <li><b>Paiement sous 48 h</b> : le perdant paie la mise au gagnant dans les 48 h, et envoie la preuve dans l'app.</li>
   <li><b>Pas de paiement = pas de jeu</b> : tant qu'une dette n'est pas réglée, impossible de lancer ou d'accepter un duel.</li>
   <li><b>Retard</b> : après 48 h, un badge rouge apparaît sur ton profil, visible par tout le groupe.</li>
   <li><b>15 jours de retard = exclusion définitive</b> : ton nom et ta photo s'affichent dans la liste « Mauvais payeurs », visible par tous les membres. Ton ID PSN et ton Twitch restent bloqués : impossible de revenir.</li>
   <li><b>Parrain responsable</b> : si ton invité est exclu pour impayé, tu redescends au niveau 1 pendant 30 jours et tu ne peux plus inviter tant qu'il n'a pas payé.</li>
-  <li><b>Niveaux de confiance</b> : niveau 1 (mise max 5), 2 (20), 3 (50). Paie à l'heure et joue pour monter. 3 retards = retour au niveau 1.</li>
+  <li><b>Niveaux de confiance</b> : mises de 10 à 500. Niveau 1 (mise max 100), 2 (200), 3 (300), 4 (500). Paie à l'heure et joue pour monter. 3 retards = retour au niveau 1. Tu ne peux pas avoir plus de 2 mises max en jeu en même temps.</li>
   <li><b>Niveau 4 « VIP crédit »</b> (15 paiements à l'heure, 20 matchs, 0 retard) : tu peux choisir une date de remboursement jusqu'à 1 mois après le match et continuer à jouer. <b>Date dépassée = exclusion définitive immédiate.</b></li>
   <li><b>Honnêteté</b> : ton ID PSN doit être celui affiché dans FIFA, et le direct Twitch doit être lancé pendant le duel. Toute triche = exclusion.</li>
   <li><b>Entre amis</b> : SnapBook ne garde jamais d'argent. Les paiements se font directement entre joueurs, sous leur responsabilité.</li>
@@ -542,13 +614,13 @@ document.querySelectorAll('.rules-txt').forEach(e => e.innerHTML = RULES_HTML);
 const TRUST = { 0: ['🚫', 'Exclu'], 1: ['🟡', 'Nouveau'], 2: ['🔵', 'Fiable'], 3: ['🟢', 'Confirmé'], 4: ['💎', 'VIP crédit'] };
 async function getTrust(uid) {
   const { data } = await sb.rpc('trust_info', { p_user: uid });
-  return (data && data[0]) || { level: 1, max_stake: 5, on_time: 0, late: 0, played: 0, overdue_days: 0, parrain_penalty: false };
+  return (data && data[0]) || { level: 1, max_stake: 100, on_time: 0, late: 0, played: 0, overdue_days: 0, parrain_penalty: false };
 }
 function trustBadge(t) {
   if (t.level === 0) return `<span class="trust l0">🚫 Exclu définitivement</span>`;
   if (t.parrain_penalty) return `<span class="trust l0">⚠️ Niveau 1 · sanction parrain (invité exclu)</span>`;
   if (t.overdue_days > 0) return `<span class="trust l0">🚨 Dette en retard de ${t.overdue_days} j · exclusion à 15 j</span>`;
-  if (t.level === 4) return `<span class="trust l3">💎 Niveau 4 · VIP crédit · mise max 50</span>`;
+  if (t.level === 4) return `<span class="trust l3">💎 Niveau 4 · VIP crédit · mise max ${t.max_stake}</span>`;
   if (t.overdue_days > 0 || (t.late && t.level === 1 && t.late >= 3)) return `<span class="trust l0">⚠️ Niveau ${t.level} · ${TRUST[t.level][1]} · mise max ${t.max_stake}</span>`;
   const [ic, nm] = TRUST[t.level] || TRUST[1];
   return `<span class="trust l${t.level}">${ic} Niveau ${t.level} · ${nm} · mise max ${t.max_stake}</span>`;
@@ -610,7 +682,42 @@ async function advancedStats(uid) {
     return r;
   });
   const top = o => { const e = Object.entries(o).sort((a, b) => b[1] - a[1])[0]; return e ? `${pname(e[0])} (${e[1]})` : '—'; };
-  return { form: res.slice(-10), cur, best, victim: top(beat), nemesis: top(lostTo) };
+  return { form: res.slice(-10), cur, best, victim: top(beat), nemesis: top(lostTo), list };
+}
+
+// ======================= TROPHÉES =======================
+async function showTrophies(box, uid, st, tr, a) {
+  if (!box) return;
+  let monthKing = false;
+  try {
+    const d = new Date(); const since = new Date(d.getFullYear(), d.getMonth(), 1).toISOString();
+    const { data } = await sb.rpc('get_leaderboard', { p_since: since });
+    const top = (data || [])[0]; monthKing = !!(top && top.user_id === uid && top.wins > 0);
+  } catch { }
+  const wins = (a.list || []).filter(d => d.winner === uid);
+  const oppScore = d => d.player_a === uid ? d.score_b : d.score_a;
+  const myScore = d => d.player_a === uid ? d.score_a : d.score_b;
+  const cleanSheets = wins.filter(d => oppScore(d) === 0).length;
+  const bigWin = wins.some(d => myScore(d) - oppScore(d) >= 4);
+  const invited = Object.values(players).filter(p => p.invited_by === uid).length;
+  const T = [
+    ['🎮', 'Premier match', 'Jouer 1 match', st.played >= 1],
+    ['🔟', 'Habitué', 'Jouer 10 matchs', st.played >= 10],
+    ['💯', 'Légende', 'Jouer 50 matchs', st.played >= 50],
+    ['🏆', 'Première victoire', 'Gagner 1 match', st.wins >= 1],
+    ['💪', 'Machine', 'Gagner 10 matchs', st.wins >= 10],
+    ['👑', 'Roi du FIFA', 'Gagner 25 matchs', st.wins >= 25],
+    ['🔥', 'En feu', '3 victoires d\'affilée', a.best >= 3],
+    ['⚡', 'Inarrêtable', '5 victoires d\'affilée', a.best >= 5],
+    ['🧤', 'Mur', 'Gagner sans encaisser de but', cleanSheets >= 1],
+    ['💥', 'Démolition', 'Gagner avec 4 buts d\'écart', bigWin],
+    ['💸', 'Bon payeur', '5 paiements à l\'heure, 0 retard', tr.on_time >= 5 && tr.late === 0],
+    ['🤝', 'Recruteur', 'Inviter 3 membres', invited >= 3],
+    ['🥇', 'Roi du mois', '1er du classement ce mois-ci', monthKing]
+  ];
+  const got = T.filter(t => t[3]).length;
+  box.innerHTML = `<p class="muted small">${got} / ${T.length} débloqués</p><div class="tro-grid">${T.map(([ic, nm, how, ok]) =>
+    `<div class="tro ${ok ? 'ok' : ''}"><span>${ic}</span><b>${nm}</b><small>${how}</small></div>`).join('')}</div>`;
 }
 
 // ======================= MAUVAIS PAYEURS =======================
@@ -701,6 +808,7 @@ async function onSession(session) {
     await loadPlayers(); await loadUnread();
     show('app'); startRealtime(); renderDashboard();
     if (!me.profile.rules_accepted_at) setTimeout(() => openRules(true), 400);
+    syncPush();
     const refreshFoot = async () => { await loadFoot(true); const slot = $('.foot-slot'); if (slot) slot.innerHTML = footStripHTML(footData); };
     refreshFoot(); if (!window._footTimer) window._footTimer = setInterval(refreshFoot, 60000);
   } finally { booting = false; }
@@ -908,6 +1016,7 @@ async function renderDashboard() {
     ${myLive ? `<button class="resume" data-live="${myLive.id}">🔴 Mon match vs ${esc(pname(myLive.player_a === me.id ? myLive.player_b : myLive.player_a))}<span>Reprendre ›</span></button>` : ''}
     ${received.map(d => `<div class="challenge"><div>${av(pname(d.player_a))}<div><b>${esc(pname(d.player_a))} te défie ! ⚔️</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm" data-accept="${d.id}">✅ Accepter</button><button class="btn sm ghost" data-decline="${d.id}">Refuser</button></div></div>`).join('')}
     ${sent.map(d => `<div class="challenge" style="border-color:var(--line)"><div>${av(pname(d.player_b))}<div><b>En attente de ${esc(pname(d.player_b))}…</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm ghost" data-cancel="${d.id}">Annuler le défi</button></div></div>`).join('')}
+    ${pushBanner()}
     <div class="foot-slot">${footStripHTML(footData)}</div>
     <div class="tiles">
       ${tile('game', '🎮', 'Game', 'Choisis un joueur et lance un duel', 'main')}
@@ -938,11 +1047,13 @@ $('#dash').addEventListener('click', async e => {
     if (k === 'login') return leaveGuest();
     return needAccount();
   }
+  if (t.dataset.open === 'push-on') { t.disabled = true; await enablePush(); t.disabled = false; return refreshDashboard(); }
+  if (t.dataset.open === 'push-later') { try { localStorage.setItem('snap_push_later', String(Date.now())); } catch { } return refreshDashboard(); }
   if (t.dataset.open) return OPEN[t.dataset.open]();
   if (t.dataset.live) return openLive(Number(t.dataset.live));
   t.disabled = true;
   try {
-    if (t.dataset.accept) { await rpc('respond_duel', { p_duel: Number(t.dataset.accept), p_accept: true }); openLive(Number(t.dataset.accept)); }
+    if (t.dataset.accept) { await rpc('respond_duel', { p_duel: Number(t.dataset.accept), p_accept: true }); notify('duel', Number(t.dataset.accept)); openLive(Number(t.dataset.accept)); }
     else if (t.dataset.decline) await rpc('respond_duel', { p_duel: Number(t.dataset.decline), p_accept: false });
     else if (t.dataset.cancel) await rpc('cancel_duel', { p_duel: Number(t.dataset.cancel) });
   } catch { }
@@ -1061,7 +1172,7 @@ function openGame() {
 // ======================= DUEL : console, jeu, mise =======================
 function openDuel(uid) {
   const p = players[uid]; if (!p) return;
-  let consoleSel = 'PS5', game = 'FIFA 26', stake = 5, maxStake = 5;
+  let consoleSel = 'PS5', game = 'FIFA 26', stake = 10, maxStake = 100;
   openWin('Duel', async (body, win) => {
     const chips = (group, list, sel) => `<div class="chips" data-group="${group}">${list.map(v => `<button class="chip ${v === sel ? 'on' : ''}" data-v="${v}">${v}</button>`).join('')}</div>`;
     body.innerHTML = `
@@ -1070,14 +1181,14 @@ function openDuel(uid) {
       <p class="lbl">Console</p>${chips('console', CONSOLES, consoleSel)}
       <p class="lbl">Jeu</p>${chips('game', GAMES, game)}
       <p class="lbl">Mise</p>
-      <div class="stake"><button class="st-btn" data-d="-1">−</button><div class="st-val"><span class="st-n">${stake}</span><small>min 2 · max 50</small></div><button class="st-btn" data-d="1">+</button></div>
-      <div class="quick">${[2, 5, 10, 20, 50].map(v => `<button data-q="${v}">${v}</button>`).join('')}</div>
+      <div class="stake"><button class="st-btn" data-d="-10">−</button><div class="st-val"><span class="st-n">${stake}</span><small>min 10 · max 500</small></div><button class="st-btn" data-d="10">+</button></div>
+      <div class="quick">${[10, 20, 50, 100, 200, 500].map(v => `<button data-q="${v}">${v}</button>`).join('')}</div>
       <p class="muted small center max-info">Calcul de la mise max…</p>
       <button class="btn big launch" style="margin-top:8px">🚀 Lancer</button>
       <p class="muted small center">${esc(p.username)} doit accepter le défi. Le perdant paie la mise au gagnant sous 48 h.</p>`;
     const setStake = v => {
       if (v > maxStake) toast(`Mise max entre vous : ${maxStake} (niveau de confiance)`);
-      stake = Math.min(maxStake, Math.max(2, v)); $('.st-n', body).textContent = stake;
+      stake = Math.min(maxStake, Math.max(10, v)); $('.st-n', body).textContent = stake;
     };
     try { const { data } = await sb.rpc('max_stake_between', { p_a: me.id, p_b: uid }); if (data) maxStake = data; } catch { }
     $('.max-info', body).innerHTML = `🛡️ Mise max entre vous : <b>${maxStake}</b> (selon vos niveaux de confiance)`;
@@ -1097,7 +1208,8 @@ function openDuel(uid) {
       if (launch) {
         launch.disabled = true;
         try {
-          await rpc('create_duel', { p_opponent: uid, p_console: consoleSel, p_game: game, p_stake: stake });
+          const duelId = await rpc('create_duel', { p_opponent: uid, p_console: consoleSel, p_game: game, p_stake: stake });
+          notify('duel', duelId);
           toast(`⚔️ Défi envoyé à ${p.username} ! En attente de sa réponse…`, 4000);
           closeAll();
         } catch { launch.disabled = false; }
@@ -1515,13 +1627,16 @@ function openProfile(uid) {
         ${uid !== me.id && !p.is_banned ? '<button class="btn big challenge-btn">⚔️ Défier</button><button class="btn ghost msg-btn">💬 Envoyer un message</button>' : ''}
       </div>
       <div class="adv"></div>
+      <h3 class="sec">🏅 Trophées</h3>
+      <div class="trophies"><p class="muted small">Chargement…</p></div>
       <h3 class="sec">Derniers matchs</h3>
       ${(hist.data || []).map(d => { const opp = d.player_a === uid ? d.player_b : d.player_a; const res = !d.winner ? '🤝 Nul' : d.winner === uid ? '✅ Victoire' : '❌ Défaite'; const sc = d.player_a === uid ? `${d.score_a}-${d.score_b}` : `${d.score_b}-${d.score_a}`; return `<div class="hist">${res} ${sc} vs ${esc(pname(opp))}<small>${esc(d.game)} · ${ago(d.ended_at)}</small></div>`; }).join('') || '<p class="muted small">Aucun match terminé</p>'}`;
     const c = $('.challenge-btn', body); if (c) c.onclick = () => openDuel(uid);
     const mb = $('.msg-btn', body); if (mb) mb.onclick = () => openChat(uid);
     const adv = $('.adv', body);
+    const a = await advancedStats(uid);
+    showTrophies($('.trophies', body), uid, st, tr, a);
     if (me.profile.is_premium) {
-      const a = await advancedStats(uid);
       adv.innerHTML = `<div class="prem-card"><b>📊 Stats avancées 👑</b>
         <div class="form">${a.form.length ? a.form.map(r => `<span class="${r}">${r === 'W' ? 'V' : r === 'L' ? 'D' : 'N'}</span>`).join('') : '<small class="muted">Pas encore de match</small>'}</div>
         <p class="small">🔥 Série actuelle : <b>${a.cur > 0 ? a.cur + ' victoire(s)' : a.cur < 0 ? -a.cur + ' défaite(s)' : '—'}</b> · Record : <b>${a.best}</b> victoires d'affilée</p>
@@ -1593,6 +1708,7 @@ function openSettings() {
         <input class="input s-iban" maxlength="42" placeholder="FR76 …" autocapitalize="characters" autocomplete="off">
         <label class="check"><input type="checkbox" class="s-cash" ${p.accept_cash ? 'checked' : ''}> 💵 J'accepte les espèces en main propre</label>
         <button class="btn s-pay">Enregistrer</button></div>
+      <div class="card pad"><b>🔔 Notifications</b><div class="s-push"></div></div>
       <div class="card pad"><b>📜 Règlement</b><button class="btn ghost s-rules">Lire le règlement</button></div>
       <div class="card pad"><b>Mon compte</b><p class="muted small">${esc(me.email || '')}</p>
         <button class="btn ghost s-out">Se déconnecter</button>
@@ -1610,6 +1726,7 @@ function openSettings() {
       } catch (err) { if (err?.message && !err.code) toast('⚠️ ' + err.message); }
     };
     $('.s-out', body).onclick = () => sb.auth.signOut();
+    renderPushSettings($('.s-push', body));
     sb.from('pay_private').select('iban').eq('id', me.id).maybeSingle().then(({ data }) => { const i = $('.s-iban', body); if (i && data?.iban) i.value = data.iban.replace(/(.{4})/g, '$1 ').trim(); });
     $('.s-rules', body).onclick = () => openRules(!me.profile.rules_accepted_at);
     $('.s-pay', body).onclick = async e => {
