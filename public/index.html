@@ -219,6 +219,36 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+.xp-mini{display:flex;align-items:center;gap:8px;margin-top:8px;background:rgba(255,225,77,.08);border:1.5px solid #ffe14d;border-radius:99px;padding:5px 12px;color:#ffe14d;font-weight:900;font-size:13px;box-shadow:0 0 12px rgba(255,225,77,.35)}
+.xp-mini em{font-style:normal;background:#ff2fd6;color:#fff;border-radius:99px;padding:1px 7px;font-size:11px}
+.xp-bar{display:block;height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;flex:1;min-width:70px}.xp-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffe14d,#ff7a18);box-shadow:0 0 10px #ffb020;border-radius:99px}.xp-bar.sm{height:6px}
+.xp-card{padding:16px;border-radius:18px;border:2px solid #ffe14d;box-shadow:0 0 18px rgba(255,225,77,.35);background:rgba(14,4,36,.8);display:flex;flex-direction:column;gap:8px;text-align:center}.xp-card b{font-size:22px}
+.chal{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--card)}.chal .ic{font-size:30px}.chal .p-txt{flex:1;display:flex;flex-direction:column;gap:4px}.chal.done{opacity:.6}.chal-ok{font-size:22px}
+.pr-m{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.pr-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.pr-t{display:flex;align-items:center;gap:6px;font-weight:800}
+.pr-step{display:flex;align-items:center;gap:10px}.pr-step b{min-width:22px;text-align:center;font-size:20px}.pr-step button{width:34px;height:34px;border-radius:10px;border:1px solid #ff2fd6;background:rgba(255,47,214,.1);color:#fff;font-size:18px}
+.pr-pts{display:flex;flex-direction:column;align-items:flex-end;font-weight:900;min-width:52px}.pr-pts small{color:var(--muted)}
+.clan-card{text-align:center;padding:18px;border-radius:20px;border:2px solid var(--c,#00e6ff);box-shadow:0 0 22px var(--c,#00e6ff);background:rgba(14,4,36,.8);display:flex;flex-direction:column;gap:4px}
+.clan-emo{font-size:54px}.clan-emo.sm{font-size:26px}
+.clan-tag{display:inline-block;margin:4px 0;padding:3px 10px;border-radius:99px;border:1.5px solid var(--c,#00e6ff);color:var(--c,#00e6ff);font-weight:900;font-size:13px;box-shadow:0 0 10px var(--c,#00e6ff)}
+.dt-g{--c:#39ff88}.dt-p{--c:#ff2fd6}.dt-c{--c:#00e6ff}.dt-o{--c:#ffb020}.dt-y{--c:#ffe14d}.dt-r{--c:#ff4d5e}
+.swatch{width:38px;height:38px;border-radius:50%;border:3px solid transparent;background:var(--c);box-shadow:0 0 10px var(--c);font-size:14px}.swatch.on{border-color:#fff;transform:scale(1.12)}
+.sw-g{--c:#39ff88}.sw-p{--c:#ff2fd6}.sw-c{--c:#00e6ff}.sw-o{--c:#ffb020}.sw-y{--c:#ffe14d}.sw-r{--c:#ff4d5e}.sw-gold{--c:#d4a017;background:linear-gradient(135deg,#fff3b0,#d4a017)}.sw-rainbow{--c:#ff2fd6;background:conic-gradient(#ff4d5e,#ffb020,#ffe14d,#39ff88,#00e6ff,#ff2fd6,#ff4d5e)}
+.rdv{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--card)}.rdv .p-txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rdv.accepted{border-color:rgba(57,255,136,.45)}.rdv.soon{box-shadow:0 0 18px rgba(57,255,136,.5);animation:neonPulse 2s infinite;--c:#39ff88}
+.av.n-g{box-shadow:0 0 0 3px #39ff88,0 0 16px #39ff88}.av.n-p{box-shadow:0 0 0 3px #ff2fd6,0 0 16px #ff2fd6}.av.n-c{box-shadow:0 0 0 3px #00e6ff,0 0 16px #00e6ff}.av.n-o{box-shadow:0 0 0 3px #ffb020,0 0 16px #ffb020}.av.n-y{box-shadow:0 0 0 3px #ffe14d,0 0 16px #ffe14d}.av.n-r{box-shadow:0 0 0 3px #ff4d5e,0 0 16px #ff4d5e}
+.av.n-gold{box-shadow:0 0 0 3px #f5c542,0 0 22px #f5c542,0 0 40px rgba(245,197,66,.5)}
+.av.n-rainbow{animation:rainbowRing 3s linear infinite}
+@keyframes rainbowRing{0%{box-shadow:0 0 0 3px #ff4d5e,0 0 18px #ff4d5e}25%{box-shadow:0 0 0 3px #ffe14d,0 0 18px #ffe14d}50%{box-shadow:0 0 0 3px #39ff88,0 0 18px #39ff88}75%{box-shadow:0 0 0 3px #00e6ff,0 0 18px #00e6ff}100%{box-shadow:0 0 0 3px #ff2fd6,0 0 18px #ff2fd6}}
+.prof.b-stade,.ban.b-stade{background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(14,4,36,.9)),repeating-linear-gradient(90deg,#1f7a3a 0 30px,#24893f 30px 60px)}
+.prof.b-nuit,.ban.b-nuit{background:linear-gradient(180deg,#0b1a3a,#05010d)}
+.prof.b-neon,.ban.b-neon{background:linear-gradient(135deg,rgba(255,47,214,.35),rgba(0,230,255,.25)),#0b0420}
+.prof.b-foot,.ban.b-foot{background:radial-gradient(circle at 80% 20%,rgba(255,255,255,.18) 0 40px,transparent 41px),linear-gradient(180deg,#155f2c,#0a2a15)}
+.prof.b-galaxy,.ban.b-galaxy{background:radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(2px 2px at 70% 60%,#fff,transparent),radial-gradient(1px 1px at 40% 80%,#fff,transparent),radial-gradient(60% 60% at 30% 30%,#7b2ff7,transparent),radial-gradient(60% 60% at 80% 70%,#f107a3,transparent),#0b0420}
+.prof.b-fire,.ban.b-fire{background:linear-gradient(0deg,#ff4d00,#ff9a00 40%,#3a0a00);animation:fireGlow 2s ease-in-out infinite alternate}
+@keyframes fireGlow{to{filter:saturate(1.4) brightness(1.1)}}
+.ban-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ban{height:64px;border-radius:14px;border:2px solid transparent;color:#fff;font-weight:900;font-size:12px;text-shadow:0 1px 3px #000}.ban.on{border-color:#fff;box-shadow:0 0 14px #fff}
+.p-bio{font-style:italic;opacity:.9}
 .post{background:var(--card);border:1px solid rgba(255,47,214,.3);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 14px rgba(255,47,214,.12)}
 .post.win{border-color:rgba(255,225,77,.5);box-shadow:0 0 16px rgba(255,225,77,.2)}.post.goal{border-color:rgba(57,255,136,.5)}
 .post header{display:flex;align-items:center;gap:10px}.post header div{flex:1;display:flex;flex-direction:column}.post header small{color:var(--muted);font-size:12px}
@@ -469,7 +499,7 @@ function hue(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCode
 function av(name, cls = '') {
   const n = name || '?';
   const p = byName[String(n).toLowerCase()];
-  if (p?.avatar_path) return `<div class="av ${cls} ${p.is_premium ? 'gold' : ''}"><img src="${esc(avatarUrl(p.avatar_path))}" alt="" loading="lazy"></div>`;
+  if (p?.avatar_path) return `<div class="av ${cls} ${p.is_premium ? 'gold' : ''} ${p.neon ? 'n-' + p.neon : ''}"><img src="${esc(avatarUrl(p.avatar_path))}" alt="" loading="lazy"></div>`;
   return `<div class="av ${cls}" style="background:linear-gradient(135deg,hsl(${hue(n)} 60% 38%),hsl(${(hue(n) + 40) % 360} 60% 24%))">${esc(n[0].toUpperCase())}</div>`;
 }
 const pname = id => players[id]?.username || 'Joueur supprimé';
@@ -1369,6 +1399,8 @@ function startRealtime() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => onMessage(p.new))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, p => emit('tournament', p.new))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'duel_chat' }, p => emit('dchat', p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'match_dates' }, p => { emit('rdv', p.new); if (p.new && p.new.to_user === me?.id && p.new.status === 'pending' && p.eventType === 'INSERT') toast(`📅 ${pname(p.new.from_user)} te propose un match !`, 4500); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'clan_members' }, () => { loadClans(); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, p => emit('feed', p.new))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes' }, p => emit('likes', p.new || p.old))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_comments' }, p => emit('comment', p.new))
@@ -1422,6 +1454,8 @@ async function renderDashboard() {
   try { await loadUnread(); } catch { }
   const myTrust = tr, lateFilleuls = fr.data || [];
   const myElo = (await getElo()).find(r => r.user_id === me.id);
+  await Promise.all([loadChallenges(), clansById.size ? null : loadClans()]);
+  const L = xpLevel((players[me.id] || me.profile).xp || 0);
   const duels = dr.data || [], debts = br.data || [];
   duels.forEach(d => lastStatus[d.id] = d.status);
   const iOwe = debts.filter(x => x.debtor === me.id).reduce((s, x) => s + x.amount, 0);
@@ -1434,7 +1468,7 @@ async function renderDashboard() {
   const live = duels.filter(d => d.status !== 'pending');
 
   $('#dash').innerHTML = `
-    <section class="hero"><div><small class="muted">Salut 👋</small><h1>${me.profile.is_premium ? '👑 ' : ''}${esc(me.profile.username)}</h1>${trustBadge(myTrust)}${myElo ? '<br>' + eloBadge(myElo.elo, myElo.played) : ''}</div>${av(me.profile.username, 'lg')}</section>
+    <section class="hero"><div><small class="muted">Salut 👋</small><h1>${me.profile.is_premium ? '👑 ' : ''}${esc(me.profile.username)}</h1>${trustBadge(myTrust)}${myElo ? '<br>' + eloBadge(myElo.elo, myElo.played) : ''}<button class="xp-mini" data-open="defis"><span>⚡ Niv. ${L.lvl}</span><span class="xp-bar sm"><i style="width:${L.pct}%"></i></span>${claimable() ? `<em>🎁 ${claimable()}</em>` : ''}</button></div>${av(me.profile.username, 'lg')}</section>
     ${!hasPay(me.profile) ? '<button class="alert click" data-open="settings">💳 <b>Ajoute ton IBAN ou accepte les espèces</b> dans Paramètres pour pouvoir jouer. Touche ici.</button>' : ''}
     ${debts.filter(x => x.debtor === me.id && x.status === 'open').map(x => `<button class="alert click" data-open="accounts">${isLate(x) ? '🚨' : x.is_credit ? '💎' : '⏰'} Tu dois <b>${x.amount}</b> à ${esc(pname(x.creditor))} · ${isLate(x) ? `<b>EN RETARD de ${Math.floor((Date.now() - new Date(x.due_at)) / 864e5)} j</b> · exclusion à 15 j` : x.is_credit ? `crédit jusqu'au <b>${new Date(x.due_at).toLocaleDateString('fr-FR')}</b> · date dépassée = exclusion` : 'il te reste <b>' + hoursLeft(x.due_at) + ' h</b>'}. Touche pour payer.</button>`).join('')}
     ${lateFilleuls.map(x => `<div class="alert">👥 Ton invité <b>${esc(pname(x.debtor))}</b> doit ${x.amount} à ${esc(pname(x.creditor))} et il est en retard. Tant qu'il n'a pas payé, tu ne peux plus inviter personne.</div>`).join('')}
@@ -1459,7 +1493,9 @@ async function renderDashboard() {
           ['match', '🎯', online.size > 1 ? `Adversaire<br><small>${online.size - 1} en ligne</small>` : 'Adversaire', 'p'],
           ['tournois', '🏆', 'Tournois', 'c'],
           ['lives', '🟣', 'Lives', 'o'],
-          ['favs', '⭐', 'Équipes', 'y'],
+          ['defis', '🎯', claimable() ? `Défis<i class="dt-n">${claimable()}</i>` : 'Défis du jour', 'y'],
+          ['dates', '📅', 'Rendez-vous', 'g'],
+          ['favs', '⭐', 'Équipes', 'r'],
           ['ranking', '📈', 'Classement', 'c']
         ])}
         <h3 class="sec neon-t">🔴 Matchs en cours</h3>
@@ -1473,6 +1509,7 @@ async function renderDashboard() {
           ['ranking', '📈', 'Classement', 'c'],
           ['register', '👥', 'Invitation', 'g'],
           ['avis', '⭐', 'Ton avis', 'y'],
+          ['clans', '🛡️', 'Clans', 'o'],
           ['shame', '🚫', 'Mauvais<br>payeurs', 'r'],
           ['aide', '🆘', 'Aide &<br>conseiller', 'o']
         ])}
@@ -1481,6 +1518,7 @@ async function renderDashboard() {
         <div class="foot-slot">${footStripHTML(footData)}</div>
         ${diamonds([
           ['foot', '📺', 'Foot en direct', 'c'],
+          ['pronos', '🔮', 'Pronostics', 'p'],
           ['favs', '⭐', 'Mes équipes', 'y'],
           ['lives', '🟣', 'Lives', 'p']
         ])}
@@ -1488,6 +1526,7 @@ async function renderDashboard() {
       <section class="page">
         ${diamonds([
           ['premium', '👑', me.profile.is_premium ? 'Premium<br><small>actif</small>' : 'Premium', 'y'],
+          ['style', '🎨', 'Mon profil', 'p'],
           ['accounts', '💰', 'Comptes', 'g'],
           ['settings', '⚙️', 'Réglages', 'c'],
           ['aide', '🆘', 'Aide', 'p'],
@@ -1497,6 +1536,219 @@ async function renderDashboard() {
     </div>
     <p class="muted small center swipe-hint">👆 Fais glisser vers la gauche ou la droite</p>`;
   setupPager(); dashAnimated = true;
+}
+
+// ======================= XP & DÉFIS DU JOUR =======================
+function xpLevel(xp) {
+  const lvl = Math.floor(Math.sqrt(xp / 25)) + 1, cur = 25 * (lvl - 1) ** 2, next = 25 * lvl ** 2;
+  return { lvl, pct: Math.round((xp - cur) * 100 / (next - cur)), next, label: `Niveau ${lvl} · ${xp} XP` };
+}
+let challengesCache = [];
+async function loadChallenges() { try { const { data } = await sb.rpc('get_challenges'); challengesCache = data || []; } catch { } return challengesCache; }
+const claimable = () => challengesCache.filter(c => c.progress >= c.goal && !c.claimed).length;
+function openChallenges() {
+  openWin('Défis du jour', (body, win) => {
+    async function draw() {
+      const list = await loadChallenges(); if (!body.isConnected) return;
+      const me_ = players[me.id] || me.profile, L = xpLevel(me_.xp || 0);
+      const mid = new Date(); mid.setHours(24, 0, 0, 0); const h = Math.floor((mid - Date.now()) / 36e5), m = Math.floor((mid - Date.now()) % 36e5 / 6e4);
+      body.innerHTML = `<div class="xp-card"><b>⚡ Niveau ${L.lvl}</b><div class="xp-bar"><i style="width:${L.pct}%"></i></div><small>${me_.xp || 0} / ${L.next} XP pour le niveau ${L.lvl + 1}</small></div>
+        <p class="muted small center">⏳ Nouveaux défis dans ${h} h ${m} min</p>
+        ${list.map(c => `<div class="chal ${c.claimed ? 'done' : ''}"><span class="ic">${c.icon}</span><div class="p-txt"><b>${esc(c.title)}</b><div class="xp-bar sm"><i style="width:${Math.round(c.progress * 100 / c.goal)}%"></i></div><small>${c.progress} / ${c.goal} · +${c.xp} XP</small></div>
+          ${c.claimed ? '<span class="chal-ok">✅</span>' : c.progress >= c.goal ? `<button class="btn sm" data-claim="${c.code}">Récupérer</button>` : ''}</div>`).join('') || '<p class="muted center">Aucun défi</p>'}`;
+    }
+    body.onclick = async e => {
+      const b = e.target.closest('[data-claim]'); if (!b) return;
+      b.disabled = true;
+      try { const xp = await rpc('claim_challenge', { p_code: b.dataset.claim }); toast(`⚡ +${xp} XP !`); if (players[me.id]) players[me.id].xp = (players[me.id].xp || 0) + xp; me.profile.xp = (me.profile.xp || 0) + xp; refreshDashboard(); } catch { }
+      draw();
+    };
+    draw();
+  });
+}
+
+// ======================= PRONOSTICS =======================
+function openPronos() {
+  let tab = 'next';
+  openWin('Pronostics', (body, win) => {
+    async function draw() {
+      body.innerHTML = `<div class="tabs"><button data-pt="next" class="${tab === 'next' ? 'on' : ''}">🔮 À jouer</button><button data-pt="mine" class="${tab === 'mine' ? 'on' : ''}">📋 Mes pronos</button><button data-pt="rank" class="${tab === 'rank' ? 'on' : ''}">🏆 Classement</button></div><div class="pr-box"><p class="muted center">Chargement…</p></div>`;
+      const box = $('.pr-box', body);
+      if (tab === 'rank') {
+        const since = monthOffset(0).toISOString().slice(0, 10);
+        let rows = []; try { rows = await rpc('get_prono_ranking', { p_since: new Date(monthOffset(0).setHours(0, 0, 0, 0)).toISOString() }); } catch { }
+        box.innerHTML = `<p class="muted small center">Score exact = 3 pts · bon vainqueur ou nul = 1 pt · classement du mois</p>` + ((rows || []).map((r, i) => `<button class="rk-row" data-user="${r.user_id}"><span class="rk-pos">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${av(r.username)}<div class="rk-name"><b>${esc(r.username)}</b><small>${r.played} pronos · ${r.exact} scores exacts</small></div><span class="rk-net">${r.points} pts</span></button>`).join('') || '<p class="muted center empty">Pas encore de résultats ce mois-ci</p>');
+        return;
+      }
+      const { data: mine } = await sb.from('predictions').select('*').eq('user_id', me.id).order('kickoff', { ascending: false }).limit(100);
+      const pm = new Map((mine || []).map(x => [x.match_id, x]));
+      if (tab === 'mine') {
+        box.innerHTML = (mine || []).map(x => `<div class="fm"><div class="fm-time">${new Date(x.kickoff).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</div><div class="fm-teams"><div>${esc(x.home)}</div><div>${esc(x.away)}</div></div><div class="fm-score"><div>${x.pred_home}</div><div>${x.pred_away}</div></div><div class="pr-pts">${x.points == null ? '⏳' : x.points === 3 ? '🎯 +3' : x.points === 1 ? '✅ +1' : '❌ 0'}${x.res_home != null ? `<small>${x.res_home}-${x.res_away}</small>` : ''}</div></div>`).join('') || '<p class="muted center empty">Tu n\'as encore rien pronostiqué</p>';
+        return;
+      }
+      const data = await loadFoot();
+      const next = footSort((data?.matches || []).filter(m => ['TIMED', 'SCHEDULED'].includes(m.status) && new Date(m.date) > new Date()));
+      box.innerHTML = `<div class="info small">🔮 Devine le score des vrais matchs avant le coup d'envoi. <b>Score exact = 3 pts</b>, bon résultat = 1 pt. C'est gratuit, juste pour le classement 🏆</div>` +
+        (next.map(m => { const x = pm.get(m.id); return `<div class="pr-m" data-m="${m.id}"><small class="muted">${esc(m.competition)} · ${esc(footTime(m))}</small>
+          <div class="pr-row"><span class="pr-t">${crest(m.homeCrest)}${esc(m.home)}</span><span class="pr-step"><button data-d="h-">−</button><b class="h">${x ? x.pred_home : 0}</b><button data-d="h+">+</button></span></div>
+          <div class="pr-row"><span class="pr-t">${crest(m.awayCrest)}${esc(m.away)}</span><span class="pr-step"><button data-d="a-">−</button><b class="a">${x ? x.pred_away : 0}</b><button data-d="a+">+</button></span></div>
+          <button class="btn sm pr-save">${x ? '✅ Prono enregistré · modifier' : '💾 Valider mon prono'}</button></div>`; }).join('') || '<p class="muted center empty">Aucun match à venir dans les prochaines 24 h</p>');
+    }
+    body.onclick = async e => {
+      const t = e.target.closest('[data-pt]'); if (t) { tab = t.dataset.pt; return draw(); }
+      const u = e.target.closest('[data-user]'); if (u) return openProfile(u.dataset.user);
+      const st = e.target.closest('[data-d]');
+      if (st) { const card = st.closest('.pr-m'), k = st.dataset.d[0], el = $('.' + k, card); el.textContent = Math.max(0, Math.min(20, Number(el.textContent) + (st.dataset.d[1] === '+' ? 1 : -1))); return; }
+      const sv = e.target.closest('.pr-save');
+      if (sv) {
+        const card = sv.closest('.pr-m'); sv.disabled = true;
+        try {
+          const { data: { session } } = await sb.auth.getSession();
+          const r = await fetch('/api/prono', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token || '') }, body: JSON.stringify({ match_id: Number(card.dataset.m), h: Number($('.h', card).textContent), a: Number($('.a', card).textContent) }) });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || 'Erreur');
+          sv.textContent = '✅ Prono enregistré · modifier'; toast('🔮 Prono enregistré !');
+        } catch (err) { toast('⚠️ ' + err.message, 4000); }
+        sv.disabled = false;
+      }
+    };
+    draw();
+  });
+}
+
+// ======================= CLANS =======================
+let clanOf = new Map(), clansById = new Map();
+async function loadClans() {
+  try {
+    const [c, m] = await Promise.all([sb.from('clans').select('*'), sb.from('clan_members').select('*')]);
+    clansById = new Map((c.data || []).map(x => [x.id, x])); clanOf = new Map((m.data || []).map(x => [x.user_id, x.clan_id]));
+  } catch { }
+}
+function clanTagOf(uid) { const c = clansById.get(clanOf.get(uid)); return c ? `<span class="clan-tag dt-${c.color}">${esc(c.emoji)} [${esc(c.tag)}] ${esc(c.name)}</span>` : ''; }
+function openClans() {
+  openWin('Clans', (body, win) => {
+    let emoji = '🦁', color = 'o';
+    async function draw() {
+      await loadClans(); if (!body.isConnected) return;
+      let rank = []; try { rank = await rpc('get_clan_ranking', { p_month: ymd(monthOffset(0)) }); } catch { }
+      const mine = clansById.get(clanOf.get(me.id));
+      const members = mine ? [...clanOf.entries()].filter(([, c]) => c === mine.id).map(([u]) => u) : [];
+      const EMO = ['🦁', '🐺', '🦅', '🐉', '🔥', '⚡', '👑', '💀', '🦈', '🐍', '🛡️', '⚔️'];
+      body.innerHTML = (mine ? `<div class="clan-card dt-${mine.color}"><span class="clan-emo">${esc(mine.emoji)}</span><h2>${esc(mine.name)}</h2><b>[${esc(mine.tag)}]</b><small>${members.length}/10 membres · chef : ${esc(pname(mine.owner))}</small></div>
+          ${members.map(u => `<div class="p-row" data-user="${u}">${av(pname(u))}<div class="p-txt"><b>${esc(pname(u))}${u === mine.owner ? ' 👑' : ''}</b><small>${xpLevel(players[u]?.xp || 0).label}</small></div>${mine.owner === me.id && u !== me.id ? `<button class="btn sm ghost" data-kick="${u}">Exclure</button>` : ''}</div>`).join('')}
+          <button class="btn ghost danger c-leave">Quitter le clan</button>`
+        : `<div class="info small">👥 Crée ton clan avec tes potes, ou rejoins-en un. Chaque mois, les points de saison des membres s'additionnent : le meilleur clan gagne 🏆</div>
+          <div class="card pad"><b>➕ Créer un clan</b>
+            <input class="input c-name" maxlength="24" placeholder="Nom du clan (ex : Les Lions)">
+            <input class="input c-tag" maxlength="5" placeholder="TAG (2 à 5 lettres, ex : LION)" style="text-transform:uppercase">
+            <div class="chips c-emo">${EMO.map(x => `<button class="chip ${x === emoji ? 'on' : ''}" data-emo="${x}">${x}</button>`).join('')}</div>
+            <div class="chips c-col">${['g', 'p', 'c', 'o', 'y', 'r'].map(c => `<button class="swatch dt-${c} ${c === color ? 'on' : ''}" data-col="${c}"></button>`).join('')}</div>
+            <button class="btn c-create">🛡️ Créer mon clan</button></div>`)
+        + `<h3 class="sec">🏆 Classement des clans · ${esc(monthName(monthOffset(0)))}</h3>
+          ${(rank || []).map((r, i) => `<div class="rk-row"><span class="rk-pos">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="clan-emo sm">${esc(r.emoji)}</span><div class="rk-name"><b>${esc(r.name)} <small>[${esc(r.tag)}]</small></b><small>${r.members}/10 membres · ${r.wins} victoires</small></div><span class="rk-net">${r.points} pts</span>${!mine && r.members < 10 ? `<button class="btn sm" data-join="${r.clan_id}">Rejoindre</button>` : ''}</div>`).join('') || '<p class="muted center empty">Aucun clan pour l\'instant. Crée le premier !</p>'}`;
+    }
+    body.onclick = async e => {
+      const em = e.target.closest('[data-emo]'); if (em) { emoji = em.dataset.emo; body.querySelectorAll('[data-emo]').forEach(x => x.classList.toggle('on', x === em)); return; }
+      const co = e.target.closest('[data-col]'); if (co) { color = co.dataset.col; body.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x === co)); return; }
+      const b = e.target.closest('button'); const row = e.target.closest('[data-user]');
+      if (!b && row) return openProfile(row.dataset.user);
+      if (!b) return;
+      b.disabled = true;
+      try {
+        if (b.classList.contains('c-create')) { await rpc('create_clan', { p_name: $('.c-name', body).value, p_tag: $('.c-tag', body).value.toUpperCase(), p_emoji: emoji, p_color: color }); toast('🛡️ Clan créé !'); }
+        else if (b.dataset.join) { await rpc('join_clan', { p_clan: Number(b.dataset.join) }); toast('✅ Bienvenue dans le clan !'); }
+        else if (b.dataset.kick) { if (confirm('Exclure ce membre ?')) await rpc('kick_from_clan', { p_user: b.dataset.kick }); }
+        else if (b.classList.contains('c-leave')) { if (confirm('Quitter ton clan ?')) { await rpc('leave_clan'); toast('Tu as quitté le clan'); } }
+      } catch { }
+      b.disabled = false; draw();
+    };
+    draw();
+  });
+}
+
+// ======================= RENDEZ-VOUS DE MATCH =======================
+function openDates() {
+  openWin('Rendez-vous de match', (body, win) => {
+    async function draw() {
+      const { data } = await sb.from('match_dates').select('*').in('status', ['pending', 'accepted']).gte('at', new Date(Date.now() - 3 * 36e5).toISOString()).order('at');
+      if (!body.isConnected) return;
+      const list = data || [];
+      const when = d => new Date(d.at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const opp = d => d.from_user === me.id ? d.to_user : d.from_user;
+      const row = d => { const mins = Math.round((new Date(d.at) - Date.now()) / 6e4); const soon = d.status === 'accepted' && mins <= 15;
+        return `<div class="rdv ${d.status} ${soon ? 'soon' : ''}">${av(pname(opp(d)))}<div class="p-txt"><b>${esc(pname(opp(d)))}</b><small>📅 ${when(d)} · ${esc(d.console)} · ${esc(d.game)}</small>${d.note ? `<small>💬 ${esc(d.note)}</small>` : ''}
+          <small class="${d.status === 'accepted' ? 'acc' : 'muted'}">${d.status === 'accepted' ? (mins > 0 ? `✅ Confirmé · dans ${mins >= 60 ? Math.floor(mins / 60) + ' h ' : ''}${mins % 60} min` : '🔴 C\'est l\'heure !') : d.to_user === me.id ? '⏳ Il attend ta réponse' : '⏳ En attente de sa réponse'}</small></div>
+          <div class="mm-btns">${d.status === 'pending' && d.to_user === me.id ? `<button class="btn sm" data-ok="${d.id}">✅</button><button class="btn sm ghost" data-no="${d.id}">✖</button>` : ''}
+          ${soon ? `<button class="btn sm" data-duel="${opp(d)}" data-c="${esc(d.console)}" data-g="${esc(d.game)}">⚔️ Lancer</button>` : ''}<button class="btn sm ghost" data-cancel="${d.id}">🗑️</button></div></div>`; };
+      body.innerHTML = `<button class="btn big r-new">📅 Proposer un rendez-vous</button>
+        <div class="info small">⏰ Tu reçois une notification <b>10 minutes avant</b> chaque match confirmé.</div>
+        ${list.map(row).join('') || '<p class="muted center empty">Aucun rendez-vous prévu</p>'}`;
+    }
+    body.onclick = async e => {
+      if (e.target.closest('.r-new')) return openDateForm();
+      const b = e.target.closest('button'); if (!b) return;
+      try {
+        if (b.dataset.ok) { await rpc('respond_date', { p_id: Number(b.dataset.ok), p_accept: true }); notify('rdv', Number(b.dataset.ok)); toast('✅ Rendez-vous confirmé'); }
+        else if (b.dataset.no) { await rpc('respond_date', { p_id: Number(b.dataset.no), p_accept: false }); }
+        else if (b.dataset.cancel) { if (confirm('Annuler ce rendez-vous ?')) await rpc('cancel_date', { p_id: Number(b.dataset.cancel) }); }
+        else if (b.dataset.duel) return openDuel(b.dataset.duel, { console: b.dataset.c, game: b.dataset.g });
+      } catch { }
+      draw();
+    };
+    listen(win, type => { if (type === 'rdv') draw(); });
+    draw();
+  }, 'dates');
+}
+function openDateForm(uid) {
+  openWin('Proposer un rendez-vous', (body, win) => {
+    let consoleSel = 'PS5', game = 'FIFA 26';
+    const d0 = new Date(Date.now() + 2 * 36e5); d0.setMinutes(0, 0, 0);
+    const local = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+    const opts = Object.values(players).filter(p => p.id !== me.id && !p.is_banned).sort((a, b) => a.username.localeCompare(b.username));
+    const chips = (group, list, sel) => `<div class="chips" data-group="${group}">${list.map(v => `<button class="chip ${v === sel ? 'on' : ''}" data-v="${v}">${v}</button>`).join('')}</div>`;
+    body.innerHTML = `<p class="lbl">Contre qui ?</p><select class="input r-who">${opts.map(p => `<option value="${p.id}" ${p.id === uid ? 'selected' : ''}>${esc(p.username)}</option>`).join('')}</select>
+      <p class="lbl">Quand ?</p><input class="input r-at" type="datetime-local" value="${local(d0)}">
+      <p class="lbl">Console</p>${chips('console', CONSOLES, consoleSel)}
+      <p class="lbl">Jeu</p>${chips('game', GAMES, game)}
+      <p class="lbl">Petit mot (optionnel)</p><input class="input r-note" maxlength="120" placeholder="Ex : revanche de dimanche 😤">
+      <button class="btn big r-send">📅 Envoyer la proposition</button>`;
+    body.onclick = async e => {
+      const c = e.target.closest('.chip');
+      if (c) { c.parentElement.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); if (c.parentElement.dataset.group === 'console') consoleSel = c.dataset.v; else game = c.dataset.v; return; }
+      const s = e.target.closest('.r-send'); if (!s) return;
+      if (!opts.length) return toast('Aucun autre joueur inscrit');
+      s.disabled = true;
+      try {
+        const id = await rpc('propose_date', { p_to: $('.r-who', body).value, p_at: new Date($('.r-at', body).value).toISOString(), p_console: consoleSel, p_game: game, p_note: $('.r-note', body).value });
+        notify('rdv', id); toast('📅 Proposition envoyée !'); closeWin(win); emit('rdv');
+      } catch { s.disabled = false; }
+    };
+  });
+}
+
+// ======================= PROFIL PERSONNALISÉ =======================
+const BANNERS = [['stade', '🏟️ Stade', false], ['nuit', '🌃 Nuit', false], ['neon', '💜 Néon', false], ['foot', '⚽ Pelouse', false], ['galaxy', '🌌 Galaxie', true], ['fire', '🔥 Feu', true]];
+const NEONS = [['g', false], ['p', false], ['c', false], ['o', false], ['y', false], ['r', false], ['gold', true], ['rainbow', true]];
+function openStyle() {
+  openWin('Mon profil', (body, win) => {
+    const p = players[me.id] || me.profile, prem = !!me.profile.is_premium;
+    let banner = p.banner || 'stade', neon = p.neon || 'c';
+    body.innerHTML = `<div class="card pad prof preview b-${banner}"><div class="av xl n-${neon}" style="background:#222"></div><h2>${esc(me.profile.username)}</h2></div>
+      <p class="lbl">⚽ Club préféré</p><input class="input s-club" maxlength="40" placeholder="Ex : PSG, OM, Real Madrid…" value="${esc(p.fav_club || '')}">
+      <p class="lbl">💬 Ta phrase (bio)</p><input class="input s-bio" maxlength="120" placeholder="Ex : Personne ne me bat en FUT 😎" value="${esc(p.bio || '')}">
+      <p class="lbl">🖼️ Bannière</p><div class="ban-grid">${BANNERS.map(([k, l, pr]) => `<button class="ban b-${k} ${k === banner ? 'on' : ''}" data-ban="${k}">${l}${pr && !prem ? ' 🔒' : ''}</button>`).join('')}</div>
+      <p class="lbl">✨ Couleur néon de ta photo</p><div class="chips">${NEONS.map(([k, pr]) => `<button class="swatch sw-${k} ${k === neon ? 'on' : ''}" data-neon="${k}">${pr && !prem ? '🔒' : ''}</button>`).join('')}</div>
+      ${!prem ? '<p class="muted small">🔒 Galaxie, Feu, Or et Arc-en-ciel sont réservés au <b>Premium 👑</b></p>' : ''}
+      <button class="btn big s-save">💾 Enregistrer</button>`;
+    const pv = $('.preview', body), pav = $('.preview .av', body);
+    body.onclick = async e => {
+      const bn = e.target.closest('[data-ban]'); if (bn) { banner = bn.dataset.ban; body.querySelectorAll('[data-ban]').forEach(x => x.classList.toggle('on', x === bn)); pv.className = `card pad prof preview b-${banner}`; return; }
+      const ne = e.target.closest('[data-neon]'); if (ne) { neon = ne.dataset.neon; body.querySelectorAll('[data-neon]').forEach(x => x.classList.toggle('on', x === ne)); pav.className = `av xl n-${neon}`; return; }
+      const sv = e.target.closest('.s-save'); if (!sv) return;
+      sv.disabled = true;
+      try { await rpc('update_style', { p_club: $('.s-club', body).value, p_banner: banner, p_neon: neon, p_bio: $('.s-bio', body).value }); await loadPlayers(); toast('✅ Profil mis à jour'); closeWin(win); refreshDashboard(); } catch { sv.disabled = false; }
+    };
+  });
 }
 
 // ======================= FIL D'ACTU & BUT DE LA SEMAINE =======================
@@ -1717,7 +1969,7 @@ document.addEventListener('pointerdown', e => {
   el.appendChild(w); setTimeout(() => w.remove(), 650);
 }, { passive: true });
 
-const OPEN = { feed: () => openFeed(), goal: () => openFeed('goal'), aide: openHelp, favs: () => openFoot('fav'), match: openMatchmaking, tournois: openTournaments, avis: openFeedback, messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
+const OPEN = { defis: openChallenges, dates: () => openDates(), pronos: openPronos, clans: openClans, style: openStyle, feed: () => openFeed(), goal: () => openFeed('goal'), aide: openHelp, favs: () => openFoot('fav'), match: openMatchmaking, tournois: openTournaments, avis: openFeedback, messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
 $('#dash').addEventListener('click', async e => {
   const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel],[data-tourn]');
   if (!t) return;
@@ -2429,7 +2681,11 @@ function openProfile(uid) {
       : lateCount === 0 ? '<span class="badge good">✅ Paie toujours</span>'
       : `<span class="badge bad">⏱️ ${lateCount} retard${lateCount > 1 ? 's' : ''} de paiement</span>`;
     body.innerHTML = `
-      <div class="card pad prof">${av(p.username, 'xl')}<h2>${esc(p.username)}</h2>
+      <div class="card pad prof ${p.banner ? 'b-' + p.banner : ''}">${av(p.username, 'xl')}<h2>${esc(p.username)}</h2>
+        ${clanTagOf(uid)}
+        ${p.fav_club ? `<p class="small">⚽ Supporter de <b>${esc(p.fav_club)}</b></p>` : ''}
+        ${p.bio ? `<p class="small p-bio">« ${esc(p.bio)} »</p>` : ''}
+        <p class="small">⚡ ${xpLevel(p.xp || 0).label}</p>
         <p class="muted small">🎮 ID PSN : ${esc(p.username)}</p>
         ${p.twitch ? `<a class="badge" href="https://twitch.tv/${encodeURIComponent(p.twitch)}" target="_blank" rel="noopener">📺 twitch.tv/${esc(p.twitch)}</a>` : ''}
         ${p.invited_by ? `<p class="muted small">🤝 Invité par ${esc(pname(p.invited_by))}</p>` : ''}
@@ -2439,7 +2695,7 @@ function openProfile(uid) {
         <div class="p-elo"></div>
         <p class="muted small">✅ ${tr.on_time} paiement${tr.on_time > 1 ? 's' : ''} à l'heure · ⏱️ ${tr.late} retard${tr.late > 1 ? 's' : ''}</p>
         <div class="stats"><div><b>${st.played}</b><small>Matchs</small></div><div><b>${st.wins}</b><small>Victoires</small></div><div><b>${st.played ? Math.round(st.wins * 100 / st.played) : 0}%</b><small>Réussite</small></div><div><b class="${st.net > 0 ? 'pos' : st.net < 0 ? 'neg' : ''}">${st.net > 0 ? '+' : ''}${st.net}</b><small>Gains</small></div></div>
-        ${uid !== me.id && !p.is_banned ? '<button class="btn big challenge-btn">⚔️ Défier</button><button class="btn ghost msg-btn">💬 Envoyer un message</button>' : ''}
+        ${uid !== me.id && !p.is_banned ? '<button class="btn big challenge-btn">⚔️ Défier</button><button class="btn ghost msg-btn">💬 Envoyer un message</button><button class="btn ghost rdv-btn">📅 Proposer un rendez-vous</button>' : ''}
       </div>
       <div class="adv"></div>
       <h3 class="sec">🏅 Trophées</h3>
@@ -2448,6 +2704,7 @@ function openProfile(uid) {
       ${(hist.data || []).map(d => { const opp = d.player_a === uid ? d.player_b : d.player_a; const res = !d.winner ? '🤝 Nul' : d.winner === uid ? '✅ Victoire' : '❌ Défaite'; const sc = d.player_a === uid ? `${d.score_a}-${d.score_b}` : `${d.score_b}-${d.score_a}`; return `<div class="hist">${res} ${sc} vs ${esc(pname(opp))}<small>${esc(d.game)} · ${ago(d.ended_at)}</small></div>`; }).join('') || '<p class="muted small">Aucun match terminé</p>'}`;
     const c = $('.challenge-btn', body); if (c) c.onclick = () => openDuel(uid);
     const mb = $('.msg-btn', body); if (mb) mb.onclick = () => openChat(uid);
+    const rb = $('.rdv-btn', body); if (rb) rb.onclick = () => openDateForm(uid);
     const adv = $('.adv', body);
     const a = await advancedStats(uid);
     const [elos, champs] = await Promise.all([getElo(), getChampions()]);
