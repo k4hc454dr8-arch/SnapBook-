@@ -219,6 +219,10 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+.season-head{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#2a2100,#111e17);border:1px solid rgba(255,204,51,.5);border-radius:var(--r);padding:12px}
+.season-head div{text-align:center;display:flex;flex-direction:column;gap:2px}.season-head b{text-transform:capitalize;font-size:17px}
+.season-head .link{font-size:28px;padding:0 10px;color:var(--txt)}
+.p-elo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 textarea.input{min-height:120px;flex-shrink:0;resize:vertical}
 .win-body>*{flex-shrink:0}
 .rev-strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
@@ -910,8 +914,8 @@ async function showTrophies(box, uid, st, tr, a) {
   let monthKing = false;
   try {
     const d = new Date(); const since = new Date(d.getFullYear(), d.getMonth(), 1).toISOString();
-    const { data } = await sb.rpc('get_leaderboard', { p_since: since });
-    const top = (data || [])[0]; monthKing = !!(top && top.user_id === uid && top.wins > 0);
+    const { data } = await sb.rpc('get_season', { p_month: ymd(monthOffset(0)) });
+    const top = (data || [])[0]; monthKing = !!(top && top.user_id === uid && top.points > 0);
   } catch { }
   const wins = (a.list || []).filter(d => d.winner === uid);
   const oppScore = d => d.player_a === uid ? d.score_b : d.score_a;
@@ -932,7 +936,9 @@ async function showTrophies(box, uid, st, tr, a) {
     ['💥', 'Démolition', 'Gagner avec 4 buts d\'écart', bigWin],
     ['💸', 'Bon payeur', '5 paiements à l\'heure, 0 retard', tr.on_time >= 5 && tr.late === 0],
     ['🤝', 'Recruteur', 'Inviter 3 membres', invited >= 3],
-    ['🥇', 'Roi du mois', '1er du classement ce mois-ci', monthKing]
+    ['🥇', 'Roi du mois', '1er de la saison en cours', monthKing],
+    ['🏆', 'Champion', 'Gagner une saison', (a.titles || 0) >= 1],
+    ['💎', 'Diamant', 'Atteindre 1250 ELO', (a.elo || 0) >= 1250]
   ];
   const got = T.filter(t => t[3]).length;
   box.innerHTML = `<p class="muted small">${got} / ${T.length} débloqués</p><div class="tro-grid">${T.map(([ic, nm, how, ok]) =>
@@ -1231,6 +1237,7 @@ async function renderDashboard() {
   ]);
   try { await loadUnread(); } catch { }
   const myTrust = tr, lateFilleuls = fr.data || [];
+  const myElo = (await getElo()).find(r => r.user_id === me.id);
   const duels = dr.data || [], debts = br.data || [];
   duels.forEach(d => lastStatus[d.id] = d.status);
   const iOwe = debts.filter(x => x.debtor === me.id).reduce((s, x) => s + x.amount, 0);
@@ -1243,7 +1250,7 @@ async function renderDashboard() {
   const live = duels.filter(d => d.status !== 'pending');
 
   $('#dash').innerHTML = `
-    <section class="hero"><div><small class="muted">Salut 👋</small><h1>${me.profile.is_premium ? '👑 ' : ''}${esc(me.profile.username)}</h1>${trustBadge(myTrust)}</div>${av(me.profile.username, 'lg')}</section>
+    <section class="hero"><div><small class="muted">Salut 👋</small><h1>${me.profile.is_premium ? '👑 ' : ''}${esc(me.profile.username)}</h1>${trustBadge(myTrust)}${myElo ? '<br>' + eloBadge(myElo.elo, myElo.played) : ''}</div>${av(me.profile.username, 'lg')}</section>
     ${!hasPay(me.profile) ? '<button class="alert click" data-open="settings">💳 <b>Ajoute ton IBAN ou accepte les espèces</b> dans Paramètres pour pouvoir jouer. Touche ici.</button>' : ''}
     ${debts.filter(x => x.debtor === me.id && x.status === 'open').map(x => `<button class="alert click" data-open="accounts">${isLate(x) ? '🚨' : x.is_credit ? '💎' : '⏰'} Tu dois <b>${x.amount}</b> à ${esc(pname(x.creditor))} · ${isLate(x) ? `<b>EN RETARD de ${Math.floor((Date.now() - new Date(x.due_at)) / 864e5)} j</b> · exclusion à 15 j` : x.is_credit ? `crédit jusqu'au <b>${new Date(x.due_at).toLocaleDateString('fr-FR')}</b> · date dépassée = exclusion` : 'il te reste <b>' + hoursLeft(x.due_at) + ' h</b>'}. Touche pour payer.</button>`).join('')}
     ${lateFilleuls.map(x => `<div class="alert">👥 Ton invité <b>${esc(pname(x.debtor))}</b> doit ${x.amount} à ${esc(pname(x.creditor))} et il est en retard. Tant qu'il n'a pas payé, tu ne peux plus inviter personne.</div>`).join('')}
@@ -1268,7 +1275,7 @@ async function renderDashboard() {
       ${tile('foot', '📺', 'Foot en direct', 'Tous les matchs et scores', 'main')}
       ${tile('lives', '🟣', 'Lives Twitch', 'Les membres en direct', 'main')}
       ${tile('register', '👥', 'Invitation', 'Inviter des amis')}
-      ${tile('ranking', '🏆', 'Classement', 'Les meilleurs joueurs')}
+      ${tile('ranking', '📈', 'Classement', 'Saison du mois · ELO')}
       ${tile('accounts', '💰', 'Comptes', 'Qui doit quoi')}
       ${tile('settings', '⚙️', 'Paramètres', 'Mon compte')}
       ${tile('premium', '👑', me.profile.is_premium ? 'Premium actif' : 'Passer Premium', me.profile.is_premium ? 'Merci pour ton soutien !' : 'Badge doré, stats avancées…', 'main prem')}
@@ -1831,20 +1838,60 @@ function openProof(path, bucket = 'proofs', title = 'Photo') {
 }
 
 // ======================= CLASSEMENT =======================
+// ======================= ELO & SAISONS =======================
+const ELO_TIERS = [[1400, '👑', 'Légende'], [1250, '💎', 'Diamant'], [1100, '🥇', 'Or'], [950, '🥈', 'Argent'], [-1e9, '🥉', 'Bronze']];
+const eloTier = e => ELO_TIERS.find(t => e >= t[0]);
+const eloBadge = (e, played) => { const [, ic, nm] = eloTier(e); return `<span class="trust l2">${ic} ${nm} · ELO ${e}${played === 0 ? ' (aucun match)' : ''}</span>`; };
+let eloCache = null, eloAt = 0, champsCache = null, champsAt = 0;
+async function getElo(force) {
+  if (!force && eloCache && Date.now() - eloAt < 60000) return eloCache;
+  try { const { data } = await sb.rpc('get_elo'); eloCache = data || []; eloAt = Date.now(); } catch { eloCache = eloCache || []; }
+  return eloCache;
+}
+async function getChampions() {
+  if (champsCache && Date.now() - champsAt < 300000) return champsCache;
+  try { const { data } = await sb.rpc('get_season_champions'); champsCache = data || []; champsAt = Date.now(); } catch { champsCache = champsCache || []; }
+  return champsCache;
+}
+const monthName = d => new Date(d).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+function monthOffset(n) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d; }
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+
 function openRanking() {
-  let mode = 'week';
+  let mode = 'season', off = 0;
   openWin('Classement', body => {
-    body.innerHTML = `<div class="tabs"><button class="on" data-m="week">Cette semaine</button><button data-m="all">Général</button></div><div class="rk"></div>`;
+    body.innerHTML = `<div class="tabs"><button class="on" data-m="season">🏆 Saison</button><button data-m="elo">📈 ELO</button><button data-m="all">Général</button></div><div class="rk"></div>`;
+    const row = (r, i, right, sub) => `<button class="rk-row" data-user="${r.user_id}"><span class="rk-pos">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${av(r.username)}<div class="rk-name"><b>${esc(r.username)}</b><small>${sub}</small></div><span class="rk-net">${right}</span></button>`;
     const draw = async () => {
       const box = $('.rk', body); box.innerHTML = '<p class="muted center">Chargement…</p>';
-      let rows; try { rows = await rpc('get_leaderboard', { p_since: mode === 'week' ? new Date(Date.now() - 7 * 864e5).toISOString() : null }); } catch { return; }
+      if (mode === 'season') {
+        const d = monthOffset(off);
+        let rows; try { rows = await rpc('get_season', { p_month: ymd(d) }); } catch { return; }
+        const champs = await getChampions();
+        const end = monthOffset(off + 1), daysLeft = Math.ceil((end - Date.now()) / 864e5);
+        box.innerHTML = `<div class="season-head"><button class="link s-prev">‹</button><div><b>Saison ${esc(monthName(d))}</b><small>${off === 0 ? `⏳ Fin dans ${daysLeft} jour${daysLeft > 1 ? 's' : ''} · le 1er est sacré champion 👑` : 'Saison terminée'}</small></div><button class="link s-next" ${off >= 0 ? 'disabled style="opacity:.3"' : ''}>›</button></div>
+          <p class="muted small center">Victoire 3 pts · Nul 1 pt · Défaite 0</p>
+          ${(rows || []).length ? rows.map((r, i) => row(r, i, `${r.points} pts`, `${r.played} matchs · ${r.wins}V ${r.draws}N ${r.losses}D · diff ${r.goal_diff > 0 ? '+' : ''}${r.goal_diff}`)).join('') : '<p class="muted center empty">Aucun match joué cette saison. Lance un duel ! ⚔️</p>'}
+          <h3 class="sec">👑 Champions des saisons</h3>
+          ${champs.length ? champs.map(c => `<button class="rk-row" data-user="${c.user_id}"><span class="rk-pos">🏆</span>${av(c.username)}<div class="rk-name"><b>${esc(c.username)}</b><small>Champion de ${esc(monthName(c.month))}</small></div><span class="rk-net">${c.points} pts</span></button>`).join('') : '<p class="muted small">Le premier champion sera sacré à la fin du mois.</p>'}`;
+        return;
+      }
+      if (mode === 'elo') {
+        const rows = (await getElo(true)).filter(r => r.played > 0);
+        box.innerHTML = `<div class="info small">📈 <b>Classement ELO</b> : tout le monde commence à 1000. Battre un joueur plus fort rapporte beaucoup de points, perdre contre un plus faible en fait perdre beaucoup.<br>🥉 Bronze · 🥈 Argent 950 · 🥇 Or 1100 · 💎 Diamant 1250 · 👑 Légende 1400</div>
+          ${rows.length ? rows.map((r, i) => { const [, ic, nm] = eloTier(r.elo); return row(r, i, `${r.elo}`, `${ic} ${nm} · ${r.played} matchs`); }).join('') : '<p class="muted center empty">Aucun match joué pour l\'instant</p>'}`;
+        return;
+      }
+      let rows; try { rows = await rpc('get_leaderboard', { p_since: null }); } catch { return; }
       rows = (rows || []).filter(r => r.played > 0);
       box.innerHTML = rows.length ? rows.map((r, i) => `<button class="rk-row" data-user="${r.user_id}"><span class="rk-pos">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${av(r.username)}<div class="rk-name"><b>${esc(r.username)}</b><small>${r.wins}V · ${r.draws}N · ${r.losses}D · ${Math.round(r.wins * 100 / r.played)}% de victoires</small></div><span class="rk-net ${r.net > 0 ? 'pos' : r.net < 0 ? 'neg' : ''}">${r.net > 0 ? '+' : ''}${r.net}</span></button>`).join('')
-        : '<p class="muted center empty">Aucun match joué sur cette période</p>';
+        : '<p class="muted center empty">Aucun match joué</p>';
     };
     body.onclick = e => {
       const t = e.target.closest('[data-m]');
-      if (t) { mode = t.dataset.m; body.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b === t)); return draw(); }
+      if (t) { mode = t.dataset.m; off = 0; body.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b === t)); return draw(); }
+      if (e.target.closest('.s-prev')) { off--; return draw(); }
+      if (e.target.closest('.s-next')) { if (off < 0) { off++; draw(); } return; }
       const u = e.target.closest('[data-user]'); if (u) openProfile(u.dataset.user);
     };
     draw();
@@ -1878,6 +1925,7 @@ function openProfile(uid) {
         ${badge}
         ${p.cheat_strikes ? `<span class="badge bad">🚨 ${p.cheat_strikes} avertissement${p.cheat_strikes > 1 ? 's' : ''} de triche</span>` : ''}
         ${trustBadge(tr)}
+        <div class="p-elo"></div>
         <p class="muted small">✅ ${tr.on_time} paiement${tr.on_time > 1 ? 's' : ''} à l'heure · ⏱️ ${tr.late} retard${tr.late > 1 ? 's' : ''}</p>
         <div class="stats"><div><b>${st.played}</b><small>Matchs</small></div><div><b>${st.wins}</b><small>Victoires</small></div><div><b>${st.played ? Math.round(st.wins * 100 / st.played) : 0}%</b><small>Réussite</small></div><div><b class="${st.net > 0 ? 'pos' : st.net < 0 ? 'neg' : ''}">${st.net > 0 ? '+' : ''}${st.net}</b><small>Gains</small></div></div>
         ${uid !== me.id && !p.is_banned ? '<button class="btn big challenge-btn">⚔️ Défier</button><button class="btn ghost msg-btn">💬 Envoyer un message</button>' : ''}
@@ -1891,6 +1939,10 @@ function openProfile(uid) {
     const mb = $('.msg-btn', body); if (mb) mb.onclick = () => openChat(uid);
     const adv = $('.adv', body);
     const a = await advancedStats(uid);
+    const [elos, champs] = await Promise.all([getElo(), getChampions()]);
+    const me_ = elos.find(r => r.user_id === uid), titles = champs.filter(c => c.user_id === uid).length;
+    const pe = $('.p-elo', body); if (pe) pe.innerHTML = (me_ ? eloBadge(me_.elo, me_.played) : '') + (titles ? ` <span class="trust l3">🏆 ${titles} titre${titles > 1 ? 's' : ''} de champion</span>` : '');
+    a.titles = titles; a.elo = me_ ? me_.elo : 1000;
     showTrophies($('.trophies', body), uid, st, tr, a);
     if (me.profile.is_premium) {
       adv.innerHTML = `<div class="prem-card"><b>📊 Stats avancées 👑</b>
