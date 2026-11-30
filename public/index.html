@@ -219,6 +219,22 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+.post{background:var(--card);border:1px solid rgba(255,47,214,.3);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 14px rgba(255,47,214,.12)}
+.post.win{border-color:rgba(255,225,77,.5);box-shadow:0 0 16px rgba(255,225,77,.2)}.post.goal{border-color:rgba(57,255,136,.5)}
+.post header{display:flex;align-items:center;gap:10px}.post header div{flex:1;display:flex;flex-direction:column}.post header small{color:var(--muted);font-size:12px}
+.p-body{white-space:pre-wrap;line-height:1.4}
+.p-media{width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#000}
+.post footer{display:flex;gap:10px}.post footer button{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--txt);border-radius:99px;padding:7px 14px;font-size:14px;font-family:inherit}
+.p-like.on{border-color:#ff2fd6;box-shadow:0 0 10px rgba(255,47,214,.4)}
+.p-comments{display:flex;flex-direction:column;gap:6px}
+.rank-tag{font-size:26px;margin-bottom:-8px}
+.k-media{display:block;text-align:center;padding:16px;border:2px dashed rgba(0,230,255,.5);border-radius:16px;color:#9fe8ff;font-weight:800}
+.dchat-wrap{display:flex;flex-direction:column;gap:8px}
+.react-bar{display:flex;gap:6px;overflow-x:auto}.react-bar button{flex:0 0 auto;font-size:24px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:6px 9px;transition:transform .12s}.react-bar button:active{transform:scale(1.35)}
+.dchat{max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.dc-line{font-size:14px;line-height:1.35}.dc-line b{color:#ff8fe8;margin-right:4px}
+.float-react{position:absolute;bottom:8%;font-size:34px;z-index:5;pointer-events:none;animation:floatUp 2.6s ease-out forwards}
+@keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-20px) scale(1.2)}100%{transform:translateY(-220px) scale(1);opacity:0}}
 #sos{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:200;width:62px;height:62px;border-radius:50%;border:2px solid #ff2fd6;background:radial-gradient(circle at 30% 25%,#3b0a52,#12021f);box-shadow:0 0 18px #ff2fd6,0 8px 24px rgba(0,0,0,.6),inset 0 0 14px rgba(255,47,214,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;animation:sosPulse 2.4s ease-in-out infinite;transition:transform .15s,opacity .25s}
 #sos span{font-size:26px;line-height:1}#sos i{font-style:normal;font-size:9px;font-weight:900;color:#ffb3f0;letter-spacing:1px;margin-top:1px}
 #sos:active{transform:scale(.88);box-shadow:0 0 6px #ff2fd6,inset 0 6px 16px rgba(0,0,0,.6)}
@@ -226,7 +242,7 @@ select.input{appearance:none;-webkit-appearance:none}
 @keyframes sosPulse{50%{box-shadow:0 0 30px #ff2fd6,0 8px 24px rgba(0,0,0,.6),inset 0 0 18px rgba(255,47,214,.6)}}
 .help-hero{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;border:2px solid #ff2fd6;background:rgba(14,4,36,.8);box-shadow:0 0 16px rgba(255,47,214,.4)}
 .help-hero span{font-size:34px}.help-hero b{display:block;font-size:17px}.help-hero small{color:var(--muted)}
-.h-chat{max-height:46vh;overflow-y:auto;padding:4px 2px}
+.h-chat{max-height:52vh;overflow-y:auto;padding:4px 2px}
 .h-input{display:flex;gap:8px}.h-input .input{flex:1}.h-input .btn{width:56px;padding:0}
 .h-on{font-size:12px;margin-left:6px}
 .faq{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -1092,7 +1108,7 @@ function openWin(title, render, key) {
   return win;
 }
 // Le bouton d'aide flottant se cache quand une zone d'écriture est en bas de l'écran
-function updateFab() { const f = document.getElementById('sos'); if (f) f.classList.toggle('hide', windows.some(w => w.el.querySelector('.chat-bar') || w.key === 'help')); }
+function updateFab() { const f = document.getElementById('sos'); if (f) f.classList.toggle('hide', windows.some(w => w.el.querySelector('.chat-bar') || w.key === 'help' || String(w.key || '').startsWith('live'))); }
 document.getElementById('sos').onclick = () => { if (!windows.some(w => w.key === 'help')) openHelp(); };
 function closeWin(win) {
   if (!windows.includes(win)) return;
@@ -1352,6 +1368,10 @@ function startRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => { await loadPlayers(); refreshDashboard(); })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => onMessage(p.new))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, p => emit('tournament', p.new))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'duel_chat' }, p => emit('dchat', p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, p => emit('feed', p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes' }, p => emit('likes', p.new || p.old))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_comments' }, p => emit('comment', p.new))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_players' }, p => emit('tournament', p.new))
     .subscribe();
 }
@@ -1447,7 +1467,9 @@ async function renderDashboard() {
       </section>
       <section class="page">
         ${diamonds([
-          ['messages', '💬', unreadTotal() ? `Messages<i class="dt-n">${unreadTotal()}</i>` : 'Messages', 'p'],
+          ['feed', '📸', "FIL D'ACTU", 'p'],
+          ['messages', '💬', unreadTotal() ? `Messages<i class="dt-n">${unreadTotal()}</i>` : 'Messages', 'c'],
+          ['goal', '⚽', 'But de la<br>semaine', 'g'],
           ['ranking', '📈', 'Classement', 'c'],
           ['register', '👥', 'Invitation', 'g'],
           ['avis', '⭐', 'Ton avis', 'y'],
@@ -1475,6 +1497,112 @@ async function renderDashboard() {
     </div>
     <p class="muted small center swipe-hint">👆 Fais glisser vers la gauche ou la droite</p>`;
   setupPager(); dashAnimated = true;
+}
+
+// ======================= FIL D'ACTU & BUT DE LA SEMAINE =======================
+const mediaUrl = path => `${cfg.url}/storage/v1/object/public/posts/${path}`;
+const weekStart = (off = 0) => { const d = new Date(); const day = (d.getDay() + 6) % 7; d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - day + 7 * off); return d; };
+async function uploadMedia(file) {
+  const isVid = file.type.startsWith('video/');
+  if (isVid && file.size > 50 * 1024 * 1024) throw new Error('Vidéo trop lourde (50 Mo max). Coupe-la ou réduis la qualité.');
+  const ext = isVid ? (file.type.includes('quicktime') ? 'mov' : file.type.includes('webm') ? 'webm' : 'mp4') : 'jpg';
+  const path = `${me.id}/${Date.now()}.${ext}`;
+  const blob = isVid ? file : await compress(file, 1280, 0.82);
+  const { error } = await sb.storage.from('posts').upload(path, blob, { contentType: isVid ? file.type : 'image/jpeg' });
+  if (error) throw error;
+  return { path, type: isVid ? 'video' : 'image' };
+}
+const KIND_LABEL = { win: '🏆 Victoire', goal: '⚽ But de la semaine', post: '' };
+function postCard(p) {
+  const mine = p.user_id === me.id;
+  return `<article class="post ${p.kind}" data-post="${p.id}">
+    <header>${av(pname(p.user_id))}<div><b>${esc(pname(p.user_id))}</b><small>${ago(p.created_at)}${KIND_LABEL[p.kind] ? ' · ' + KIND_LABEL[p.kind] : ''}</small></div>${mine || me.profile.is_admin ? `<button class="link p-del" data-del="${p.id}">🗑️</button>` : ''}</header>
+    ${p.body ? `<p class="p-body">${esc(p.body)}</p>` : ''}
+    ${p.media_path ? (p.media_type === 'video' ? `<video class="p-media" src="${esc(mediaUrl(p.media_path))}" controls playsinline preload="metadata"></video>` : `<img class="p-media" src="${esc(mediaUrl(p.media_path))}" alt="" loading="lazy">`) : ''}
+    <footer><button class="p-like ${p.liked ? 'on' : ''}" data-like="${p.id}">${p.liked ? '❤️' : '🤍'} <span>${p.likes}</span>${p.kind === 'goal' ? ' votes' : ''}</button><button class="p-com" data-com="${p.id}">💬 <span>${p.comments}</span></button></footer>
+    <div class="p-comments hidden"></div>
+  </article>`;
+}
+function openFeed(startTab) {
+  if (windows.some(w => w.key === 'feed')) return;
+  let tab = startTab === 'goal' ? 'goal' : 'feed';
+  openWin("Fil d'actu", (body, win) => {
+    async function draw() {
+      body.innerHTML = `<div class="tabs"><button data-ft="feed" class="${tab === 'feed' ? 'on' : ''}">📸 Fil d'actu</button><button data-ft="goal" class="${tab === 'goal' ? 'on' : ''}">⚽ But de la semaine</button></div>
+        <button class="btn big f-new">${tab === 'goal' ? '🎬 Proposer mon plus beau but' : '✏️ Publier quelque chose'}</button>
+        <div class="f-top"></div><div class="f-list"><p class="muted center">Chargement…</p></div>`;
+      let rows;
+      try { rows = await rpc('get_feed', tab === 'goal' ? { p_kind: 'goal', p_since: weekStart(0).toISOString(), p_limit: 30 } : { p_kind: null, p_since: null, p_limit: 40 }); } catch { return; }
+      if (!body.isConnected) return;
+      if (tab === 'goal') {
+        const end = weekStart(1), days = Math.ceil((end - Date.now()) / 864e5);
+        let last = [];
+        try { last = await rpc('get_feed', { p_kind: 'goal', p_since: weekStart(-1).toISOString(), p_limit: 30 }); last = (last || []).filter(x => new Date(x.created_at) < weekStart(0)); } catch { }
+        const champ = last[0];
+        $('.f-top', body).innerHTML = `<div class="season-head"><div><b>⚽ But de la semaine</b><small>Poste ta vidéo, les membres votent avec ❤️ · fin dans ${days} jour${days > 1 ? 's' : ''}</small></div></div>
+          ${champ ? `<div class="info small">🏆 Gagnant de la semaine dernière : <b>${esc(pname(champ.user_id))}</b> avec ${champ.likes} votes</div>` : ''}`;
+      }
+      $('.f-list', body).innerHTML = (rows || []).length ? rows.map((p, i) => (tab === 'goal' && i < 3 ? `<div class="rank-tag">${['🥇', '🥈', '🥉'][i]}</div>` : '') + postCard(p)).join('')
+        : `<p class="muted center empty">${tab === 'goal' ? 'Aucun but proposé cette semaine. Sois le premier ! 🎬' : 'Rien pour l\'instant. Publie le premier message ! ✏️'}</p>`;
+    }
+    body.onclick = async e => {
+      const t = e.target.closest('[data-ft]'); if (t) { tab = t.dataset.ft; return draw(); }
+      if (e.target.closest('.f-new')) return openComposer(tab === 'goal' ? 'goal' : 'post');
+      const lk = e.target.closest('[data-like]');
+      if (lk) {
+        try { const on = await rpc('toggle_like', { p_post: Number(lk.dataset.like) }); const sp = $('span', lk); const n = Number(sp.textContent) + (on ? 1 : -1); lk.classList.toggle('on', on); lk.innerHTML = `${on ? '❤️' : '🤍'} <span>${n}</span>${tab === 'goal' ? ' votes' : ''}`; if (on) lk.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], 300); } catch { }
+        return;
+      }
+      const cm = e.target.closest('[data-com]');
+      if (cm) {
+        const box = $('.p-comments', cm.closest('.post')); box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) {
+          const { data } = await sb.from('post_comments').select('*').eq('post_id', Number(cm.dataset.com)).order('created_at').limit(100);
+          box.innerHTML = (data || []).map(c => `<div class="dc-line"><b>${esc(pname(c.user_id))}</b> ${esc(c.body)}</div>`).join('') + `<div class="h-input"><input class="input c-q" maxlength="300" placeholder="Ton commentaire…"><button class="btn c-send" data-post="${cm.dataset.com}">➤</button></div>`;
+        }
+        return;
+      }
+      const cs = e.target.closest('.c-send');
+      if (cs) {
+        const inp = cs.previousElementSibling, v = inp.value.trim(); if (!v) return;
+        try { await rpc('add_comment', { p_post: Number(cs.dataset.post), p_body: v }); inp.value = ''; cs.closest('.p-comments').querySelector('.h-input').insertAdjacentHTML('beforebegin', `<div class="dc-line"><b>${esc(me.profile.username)}</b> ${esc(v)}</div>`); const c = cs.closest('.post').querySelector('[data-com] span'); c.textContent = Number(c.textContent) + 1; } catch { }
+        return;
+      }
+      const del = e.target.closest('[data-del]');
+      if (del && confirm('Supprimer cette publication ?')) { try { await rpc('delete_post', { p_id: Number(del.dataset.del) }); del.closest('.post').remove(); } catch { } }
+    };
+    listen(win, (type, row) => { if (type === 'feed' && row && row.user_id !== me.id) toast(`📸 Nouvelle publication de ${pname(row.user_id)}`); if (type === 'feed-mine') draw(); });
+    draw();
+  }, 'feed');
+}
+function openComposer(kind, opts = {}) {
+  openWin(kind === 'goal' ? 'Proposer un but' : kind === 'win' ? 'Partager ma victoire' : 'Nouvelle publication', (body, win) => {
+    let file = null;
+    body.innerHTML = `
+      ${kind === 'goal' ? '<div class="info small">🎬 Envoie une <b>vidéo</b> de ton plus beau but (filmé sur ta télé ou enregistré avec la PS). Un seul but par semaine, les membres votent avec ❤️.</div>' : ''}
+      <textarea class="input k-text" rows="4" maxlength="500" placeholder="${kind === 'goal' ? 'Décris ton but (optionnel)…' : 'Quoi de neuf ?'}">${esc(opts.text || '')}</textarea>
+      <label class="k-media"><input type="file" accept="${kind === 'goal' ? 'video/*' : 'image/*,video/*'}" hidden><span>${kind === 'goal' ? '🎬 Choisir ma vidéo' : '📷 Ajouter une photo ou une vidéo'}</span></label>
+      <div class="k-preview"></div>
+      <button class="btn big k-send">🚀 Publier</button>`;
+    $('.k-media input', body).onchange = e => {
+      file = e.target.files[0] || null; const pv = $('.k-preview', body);
+      if (!file) { pv.innerHTML = ''; return; }
+      const u = URL.createObjectURL(file);
+      pv.innerHTML = file.type.startsWith('video/') ? `<video src="${u}" class="p-media" controls playsinline muted></video>` : `<img src="${u}" class="p-media" alt="">`;
+    };
+    $('.k-send', body).onclick = async e => {
+      const b = e.currentTarget, text = $('.k-text', body).value.trim();
+      if (kind === 'goal' && !file) return toast('Ajoute la vidéo de ton but 🎬');
+      if (!text && !file) return toast('Écris quelque chose ou ajoute une photo');
+      b.disabled = true; b.textContent = file ? '⏳ Envoi du fichier…' : '⏳ Publication…';
+      try {
+        const m = file ? await uploadMedia(file) : null;
+        await rpc('create_post', { p_kind: kind, p_body: text || null, p_media: m?.path || null, p_media_type: m?.type || null, p_duel: opts.duel || null });
+        toast('✅ Publié !'); closeWin(win); emit('feed-mine');
+        if (kind === 'win' && !windows.some(w => w.key === 'feed')) openFeed();
+      } catch (err) { toast('⚠️ ' + (err.message || 'Envoi impossible'), 4000); b.disabled = false; b.textContent = '🚀 Publier'; }
+    };
+  });
 }
 
 // ======================= CENTRE D'AIDE =======================
@@ -1513,10 +1641,11 @@ function openHelp() {
       <h3 class="sec">❓ Questions fréquentes</h3>
       ${FAQ.map(f => `<details class="faq"><summary>${f[0]}</summary><p>${f[2]}</p></details>`).join('')}`;
     const chat = $('.h-chat', body), inp = $('.h-q', body), send = $('.h-send', body);
-    const add = (html, mine) => { chat.insertAdjacentHTML('beforeend', `<div class="bub ${mine ? 'mine' : ''}">${html}</div>`); chat.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    const add = (html, mine) => { chat.insertAdjacentHTML('beforeend', `<div class="bub ${mine ? 'mine' : ''}">${html}</div>`); chat.scrollTop = chat.scrollHeight; };
     async function ask(q) {
       q = (q || '').trim(); if (!q) return;
       add(esc(q), true); inp.value = ''; conv.push({ role: 'user', content: q });
+      const qk = $('.h-quick', body); if (qk) qk.remove();
       add('<span class="typing"><i></i><i></i><i></i></span>');
       const wait = chat.lastElementChild;
       let answer = null;
@@ -1531,6 +1660,7 @@ function openHelp() {
       if (!answer) answer = faqAnswer(q);
       await new Promise(r => setTimeout(r, 400));
       wait.innerHTML = answer;
+      chat.scrollTop = chat.scrollHeight;
       conv.push({ role: 'assistant', content: wait.textContent });
       if (/conseiller|litige|bug|probl|rembours|arnaque/i.test(q) && admin) wait.insertAdjacentHTML('beforeend', '<br><button class="btn sm h-agent2">🧑‍💼 Parler à un conseiller</button>');
     }
@@ -1587,7 +1717,7 @@ document.addEventListener('pointerdown', e => {
   el.appendChild(w); setTimeout(() => w.remove(), 650);
 }, { passive: true });
 
-const OPEN = { aide: openHelp, favs: () => openFoot('fav'), match: openMatchmaking, tournois: openTournaments, avis: openFeedback, messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
+const OPEN = { feed: () => openFeed(), goal: () => openFeed('goal'), aide: openHelp, favs: () => openFoot('fav'), match: openMatchmaking, tournois: openTournaments, avis: openFeedback, messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
 $('#dash').addEventListener('click', async e => {
   const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel],[data-tourn]');
   if (!t) return;
@@ -1771,9 +1901,9 @@ function openMatchmaking() {
 }
 
 // ======================= DUEL : console, jeu, mise =======================
-function openDuel(uid) {
+function openDuel(uid, preset) {
   const p = players[uid]; if (!p) return;
-  let consoleSel = 'PS5', game = 'FIFA 26', stake = 10, maxStake = 100;
+  let consoleSel = preset?.console || 'PS5', game = preset?.game || 'FIFA 26', stake = preset?.stake || 10, maxStake = 100;
   openWin('Duel', async (body, win) => {
     const chips = (group, list, sel) => `<div class="chips" data-group="${group}">${list.map(v => `<button class="chip ${v === sel ? 'on' : ''}" data-v="${v}">${v}</button>`).join('')}</div>`;
     body.innerHTML = `
@@ -1848,6 +1978,12 @@ function openLive(id) {
       <div class="legend"><span><i style="background:#00c2ff"></i>${esc(nameA)}</span><span><i style="background:#ff4d5e"></i>${esc(nameB)}</span></div>
       <div class="report"></div>
       <div class="admin-ctl"></div>
+      <div class="dchat-wrap">
+        <h3 class="sec">💬 Chat du match</h3>
+        <div class="react-bar">${['🔥', '😂', '😱', '👏', '⚽', '😡', '💀', '🐐'].map(r => `<button data-react="${r}">${r}</button>`).join('')}</div>
+        <div class="dchat"></div>
+        <div class="h-input dchat-in"><input class="input dc-q" maxlength="200" placeholder="Commente le match…"><button class="btn dc-send">➤</button></div>
+      </div>
       <h3 class="sec">🎙️ Le match en direct</h3>
       <div class="events"></div>`;
 
@@ -1941,7 +2077,10 @@ function openLive(id) {
       const key = [d.status, d.rep_a_a, d.rep_a_b, d.rep_b_a, d.rep_b_b, d.winner].join('|');
       if (key === reportKey) return; reportKey = key;
       if (d.status === 'finished') {
-        box.innerHTML = `<div class="final">${d.winner ? `🏆 Vainqueur : <b>${esc(pname(d.winner))}</b><br><small class="muted">${d.tournament_id ? 'Qualifié pour la suite du tournoi 🏆' : esc(pname(d.winner === d.player_a ? d.player_b : d.player_a)) + ' doit ' + d.stake + ' sous 48 h'}</small>` : '🤝 Match nul, personne ne paie'}</div>`;
+        box.innerHTML = `<div class="final">${d.winner ? `🏆 Vainqueur : <b>${esc(pname(d.winner))}</b><br><small class="muted">${d.tournament_id ? 'Qualifié pour la suite du tournoi 🏆' : esc(pname(d.winner === d.player_a ? d.player_b : d.player_a)) + ' doit ' + d.stake + ' sous 48 h'}</small>` : '🤝 Match nul, personne ne paie'}</div>
+          ${isPlayer && !d.tournament_id ? `<div class="ch-btns"><button class="btn l-rematch">🔁 Revanche</button>${d.winner === me.id ? '<button class="btn ghost l-share">📸 Partager ma victoire</button>' : ''}</div>` : ''}`;
+        const rm = $('.l-rematch', box); if (rm) rm.onclick = () => openDuel(d.player_a === me.id ? d.player_b : d.player_a, { console: d.console, game: d.game, stake: d.stake });
+        const sh = $('.l-share', box); if (sh) sh.onclick = () => openComposer('win', { duel: d.id, text: `🏆 Victoire ${d.player_a === me.id ? d.score_a + '-' + d.score_b : d.score_b + '-' + d.score_a} contre ${pname(d.player_a === me.id ? d.player_b : d.player_a)} sur ${d.game} ! 🔥` });
         return;
       }
       if (d.status === 'cancelled') { box.innerHTML = '<div class="info">Match annulé, personne ne paie.</div>'; return; }
@@ -2047,14 +2186,38 @@ function openLive(id) {
     function ended() {
       const msg = d.status === 'cancelled' ? '❌ MATCH ANNULÉ' : d.winner ? `🏆 ${esc(pname(d.winner))} GAGNE !<small>${d.tournament_id ? '🏆' : '+' + d.stake} · ${d.score_a} - ${d.score_b}</small>` : `🤝 MATCH NUL<small>${d.score_a} - ${d.score_b}</small>`;
       flash(msg, 5500);
-      setTimeout(() => closeAll(), 6000);   // retour au tableau de bord
+      if (!isPlayer) setTimeout(() => closeAll(), 6000);   // les spectateurs reviennent à l'accueil, les joueurs voient Revanche
     }
+
+    // --- Chat du match + réactions ---
+    const dchat = $('.dchat', body), dcIn = $('.dc-q', body);
+    const chatOpen = () => ['live', 'dispute'].includes(d.status);
+    const addChat = m => {
+      if (m.kind === 'react') { floatReact(m.body); return; }
+      dchat.insertAdjacentHTML('beforeend', `<div class="dc-line"><b>${esc(pname(m.user_id))}</b> ${esc(m.body)}</div>`);
+      dchat.scrollTop = dchat.scrollHeight;
+    };
+    function floatReact(e) {
+      const pitchEl = $('.pitch', body); if (!pitchEl) return;
+      const sp = document.createElement('span'); sp.className = 'float-react'; sp.textContent = e;
+      sp.style.left = (10 + Math.random() * 80) + '%'; pitchEl.appendChild(sp); setTimeout(() => sp.remove(), 2600);
+    }
+    sb.from('duel_chat').select('*').eq('duel_id', id).eq('kind', 'msg').order('created_at').limit(60).then(({ data }) => (data || []).forEach(addChat));
+    const sendChat = async (txt, kind) => {
+      if (!chatOpen()) return toast('Le chat est fermé : le match est terminé');
+      try { await rpc('send_duel_chat', { p_duel: id, p_body: txt, p_kind: kind }); } catch { }
+    };
+    $('.dc-send', body).onclick = () => { const v = dcIn.value.trim(); if (v) { dcIn.value = ''; sendChat(v, 'msg'); } };
+    dcIn.onkeydown = e => { if (e.key === 'Enter') $('.dc-send', body).click(); };
+    body.querySelectorAll('[data-react]').forEach(b => b.onclick = () => sendChat(b.dataset.react, 'react'));
+    if (!chatOpen()) { const w = $('.dchat-in', body); if (w) w.innerHTML = '<p class="muted small">💬 Le chat est fermé : le match est terminé.</p>'; const rb = $('.react-bar', body); if (rb) rb.remove(); }
 
     const timers = [setInterval(animate, 1300), setInterval(drawClock, 1000), setInterval(checkTwitch, 30000)];
     checkTwitch();
     win.onClose = () => timers.forEach(clearInterval);
     listen(win, (type, row) => {
       if (type === 'event' && row.duel_id === id) addEvent(row, true);
+      if (type === 'dchat' && row.duel_id === id) addChat(row);
       if (type === 'duel' && row.id === id) {
         const was = d.status; d = row; drawState();
         if (['finished', 'cancelled'].includes(row.status) && !['finished', 'cancelled'].includes(was)) ended();
