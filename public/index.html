@@ -260,7 +260,8 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
 .ad-box{position:relative;width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
 .ad-box video,.ad-box img{width:100%;max-height:70vh;object-fit:contain;border-radius:16px;background:#000}
 .ad-tag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:3px 8px;border-radius:99px;z-index:2}
-.ad-sound{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);border:0;border-radius:99px;font-size:18px;padding:4px 9px;z-index:2}
+.ad-close{position:absolute;top:-6px;right:-6px;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(20,20,20,.9);color:#fff;font-size:18px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.ad-sound{position:absolute;top:10px;right:44px;background:rgba(0,0,0,.6);border:0;border-radius:99px;font-size:18px;padding:4px 9px;z-index:2}
 .ad-skip.disabled{opacity:.5;pointer-events:auto}
 .ad-box .btn{text-align:center;text-decoration:none}
 .season-head{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#2a2100,#111e17);border:1px solid rgba(255,204,51,.5);border-radius:var(--r);padding:12px}
@@ -1185,6 +1186,7 @@ function showAd(next) {
   const isVideo = /\.(mp4|mov|webm)$/i.test(cfg.adFile);
   const ov = document.createElement('div'); ov.className = 'ad-ov';
   ov.innerHTML = `<div class="ad-box">
+      <button class="ad-close" aria-label="Fermer">✕</button>
       <span class="ad-tag">Publicité</span>
       ${isVideo ? `<video src="/${esc(cfg.adFile)}" autoplay playsinline muted loop></video><button class="ad-sound">🔇</button>` : `<img src="/${esc(cfg.adFile)}" alt="Publicité">`}
       ${cfg.adLink ? `<a class="btn ad-cta" href="${esc(cfg.adLink)}" target="_blank" rel="noopener">En savoir plus</a>` : ''}
@@ -1195,8 +1197,11 @@ function showAd(next) {
   if (v) { v.muted = false; v.play().catch(() => { v.muted = true; v.play().catch(() => { }); if (snd) snd.textContent = '🔇'; }); if (snd) { snd.textContent = v.muted ? '🔇' : '🔊'; snd.onclick = () => { v.muted = !v.muted; snd.textContent = v.muted ? '🔇' : '🔊'; }; } }
   let n = 5;
   const t = setInterval(() => { n--; if (n > 0) skip.textContent = `Passer dans ${n}`; else { clearInterval(t); skip.textContent = '📺 Voir où regarder ›'; skip.classList.remove('disabled'); } }, 1000);
-  skip.onclick = e => { if (skip.classList.contains('disabled')) { e.preventDefault(); return; } setTimeout(() => ov.remove(), 300); };
-  ov.onclick = e => { if (e.target === ov && !skip.classList.contains('disabled')) ov.remove(); };
+  const close = () => { clearInterval(t); if (v) v.pause(); ov.remove(); };
+  $('.ad-close', ov).onclick = close;
+  skip.onclick = e => { if (skip.classList.contains('disabled')) { e.preventDefault(); return; } close(); };
+  const cta = $('.ad-cta', ov); if (cta) cta.onclick = () => close();
+  ov.onclick = e => { if (e.target === ov) close(); };
 }
 
 // ======================= AVIS PUBLICS =======================
