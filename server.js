@@ -323,41 +323,82 @@ app.get('/api/vod', async (req, res) => {
 const FOOT_KEY = process.env.FOOTBALL_DATA_KEY || '';
 let footCache = { t: 0, data: null };
 
+async function loadFootData() {
+  // 1 appel par minute maximum (la version gratuite autorise 10 appels/minute)
+  if (footCache.data && Date.now() - footCache.t < 60000) return footCache.data;
+  const day = d => d.toISOString().slice(0, 10);
+  const from = new Date(Date.now() - 12 * 3600 * 1000), to = new Date(Date.now() + 24 * 3600 * 1000);
+  const r = await fetch(`https://api.football-data.org/v4/matches?dateFrom=${day(from)}&dateTo=${day(to)}`, {
+    headers: { 'X-Auth-Token': FOOT_KEY }
+  });
+  if (!r.ok) throw new Error('football-data.org : erreur ' + r.status);
+  const j = await r.json();
+  const matches = (j.matches || []).map(m => ({
+    id: m.id,
+    date: m.utcDate,
+    status: m.status,
+    minute: m.minute || null,
+    competition: m.competition?.name || '',
+    code: m.competition?.code || '',
+    emblem: m.competition?.emblem || '',
+    homeId: m.homeTeam?.id || null,
+    home: m.homeTeam?.shortName || m.homeTeam?.name || '?',
+    homeCrest: m.homeTeam?.crest || '',
+    awayId: m.awayTeam?.id || null,
+    away: m.awayTeam?.shortName || m.awayTeam?.name || '?',
+    awayCrest: m.awayTeam?.crest || '',
+    scoreHome: m.score?.fullTime?.home,
+    scoreAway: m.score?.fullTime?.away
+  }));
+  const data = { enabled: true, updated: new Date().toISOString(), matches };
+  footCache = { t: Date.now(), data };
+  return data;
+}
 app.get('/api/foot', async (req, res) => {
   if (!FOOT_KEY) return res.json({ enabled: false, matches: [] });
-  // 1 appel par minute maximum (la version gratuite autorise 10 appels/minute)
-  if (footCache.data && Date.now() - footCache.t < 60000) return res.json(footCache.data);
-  try {
-    const day = d => d.toISOString().slice(0, 10);
-    const from = new Date(Date.now() - 12 * 3600 * 1000), to = new Date(Date.now() + 24 * 3600 * 1000);
-    const r = await fetch(`https://api.football-data.org/v4/matches?dateFrom=${day(from)}&dateTo=${day(to)}`, {
-      headers: { 'X-Auth-Token': FOOT_KEY }
-    });
-    if (!r.ok) throw new Error('football-data.org : erreur ' + r.status);
-    const j = await r.json();
-    const matches = (j.matches || []).map(m => ({
-      id: m.id,
-      date: m.utcDate,
-      status: m.status,
-      minute: m.minute || null,
-      competition: m.competition?.name || '',
-      code: m.competition?.code || '',
-      emblem: m.competition?.emblem || '',
-      home: m.homeTeam?.shortName || m.homeTeam?.name || '?',
-      homeCrest: m.homeTeam?.crest || '',
-      away: m.awayTeam?.shortName || m.awayTeam?.name || '?',
-      awayCrest: m.awayTeam?.crest || '',
-      scoreHome: m.score?.fullTime?.home,
-      scoreAway: m.score?.fullTime?.away
-    }));
-    const data = { enabled: true, updated: new Date().toISOString(), matches };
-    footCache = { t: Date.now(), data };
-    res.json(data);
-  } catch (e) {
+  try { res.json(await loadFootData()); }
+  catch (e) {
     if (footCache.data) return res.json(footCache.data);
     res.status(502).json({ enabled: true, error: e.message, matches: [] });
   }
 });
+
+// ---------- Notifications de buts pour les équipes suivies ----------
+const goalState = new Map();   // id du match -> { h, a, status }
+async function watchGoals() {
+  if (!FOOT_KEY || !SB_SERVICE_KEY || !VAPID_PUBLIC || !VAPID_PRIVATE) return;
+  try {
+    const favs = await sbGet('fav_teams?select=team_id');
+    if (!favs.length) return;
+    const followed = new Set(favs.map(f => f.team_id));
+    const data = await loadFootData();
+    for (const m of data.matches) {
+      if (!followed.has(m.homeId) && !followed.has(m.awayId)) continue;
+      const h = m.scoreHome ?? 0, a = m.scoreAway ?? 0;
+      const prev = goalState.get(m.id);
+      goalState.set(m.id, { h, a, status: m.status });
+      if (!prev) continue;                       // première lecture : on mémorise seulement
+      const score = `${m.home} ${h} - ${a} ${m.away}`;
+      const minute = m.minute ? ` (${m.minute}')` : '';
+      const notifs = [];
+      if (['TIMED', 'SCHEDULED'].includes(prev.status) && m.status === 'IN_PLAY')
+        notifs.push({ teams: [m.homeId, m.awayId], title: '🟢 Coup d\'envoi', body: `${m.home} - ${m.away} a commencé` });
+      if (h > prev.h) notifs.push({ teams: [m.homeId, m.awayId], title: `⚽ BUT de ${m.home} !`, body: score + minute });
+      if (a > prev.a) notifs.push({ teams: [m.homeId, m.awayId], title: `⚽ BUT de ${m.away} !`, body: score + minute });
+      if (prev.status !== 'FINISHED' && m.status === 'FINISHED')
+        notifs.push({ teams: [m.homeId, m.awayId], title: '🏁 Fin du match', body: score });
+      for (const n of notifs) {
+        const ids = n.teams.filter(Boolean).join(',');
+        const users = await sbGet(`fav_teams?team_id=in.(${ids})&select=user_id`);
+        const uniq = [...new Set(users.map(u => u.user_id))];
+        await Promise.all(uniq.map(u => pushTo(u, { title: n.title, body: n.body, tag: 'foot-' + m.id, url: '/' })));
+      }
+    }
+    if (goalState.size > 2000) goalState.clear();
+  } catch (e) { console.error('Buts :', e.message); }
+}
+setInterval(watchGoals, 60000);
+setTimeout(watchGoals, 5000);
 
 // ---------- Classements des championnats ----------
 const STANDING_CODES = ['FL1', 'PL', 'PD', 'SA', 'BL1', 'CL', 'DED', 'PPL', 'ELC', 'BSA'];
@@ -382,6 +423,7 @@ app.get('/api/standings', async (req, res) => {
       emblem: j.competition?.emblem || '',
       table: (total.table || []).map(t => ({
         position: t.position,
+        id: t.team?.id || null,
         team: t.team?.shortName || t.team?.name || '?',
         crest: t.team?.crest || '',
         played: t.playedGames,

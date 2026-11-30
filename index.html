@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SnapBook">
+<meta name="theme-color" content="#070d0a">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png">
+<title>SnapBook</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#070d0a;--bg2:#0d1712;--card:#111e17;--line:#1d3326;--txt:#eef7f1;--muted:#87a693;--acc:#39ff88;--acc2:#00c2ff;--red:#ff4d5e;--yel:#ffd23f;--r:18px}
+html,body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font-family:inherit;cursor:pointer;color:inherit}
+.hidden{display:none!important}
+.center{text-align:center}.muted{color:var(--muted)}.small{font-size:13px}.red{color:var(--red)}.pos{color:var(--acc)}.neg{color:var(--red)}
+.pad{padding:16px}
+#loading{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
+.screen{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;max-width:440px;margin:0 auto}
+.brand{font-size:44px;font-weight:900;text-align:center;letter-spacing:-1px}
+.brand span,.logo span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{text-align:center;color:var(--muted);margin-bottom:10px}
+.input{width:100%;padding:15px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);font-size:16px;font-family:inherit;outline:none}
+.input:focus{border-color:var(--acc)}
+select.input{appearance:none;-webkit-appearance:none}
+.btn{display:block;width:100%;padding:15px;border:0;border-radius:14px;background:linear-gradient(135deg,var(--acc),#1fd8a0);color:#03140a;font-weight:800;font-size:16px;text-align:center;transition:transform .1s,opacity .2s}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.5}
+.btn.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
+.btn.danger{color:var(--red)}
+.btn.sm{width:auto;padding:10px 14px;font-size:14px;border-radius:12px}
+.btn.big{padding:18px;font-size:19px;box-shadow:0 8px 30px rgba(57,255,136,.25)}
+.link{background:none;border:0;color:var(--muted);padding:8px;font-size:14px}
+.lbl{font-size:13px;color:var(--muted);margin:6px 0 -4px;font-weight:600}
+/* header + dashboard */
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:rgba(7,13,10,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{background:none;border:0;font-size:22px;font-weight:900;color:var(--txt)}
+.top-btn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:16px}
+#dash{max-width:640px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
+.hero{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.hero h1{font-size:28px;font-weight:900}
+.money{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.m-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;text-align:left}
+.m-card small{display:block;color:var(--muted);font-size:12px}
+.m-card b{font-size:26px;font-weight:900}
+.m-card.neg b{color:var(--red)}.m-card.pos b{color:var(--acc)}
+.alert{background:rgba(255,77,94,.12);border:1px solid rgba(255,77,94,.4);color:#ffb3ba;padding:12px 14px;border-radius:14px;margin-bottom:12px;font-size:14px}
+.info{background:rgba(0,194,255,.1);border:1px solid rgba(0,194,255,.35);padding:12px 14px;border-radius:14px;font-size:14px;margin:10px 0}
+.resume{width:100%;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#3a0d14,#1a0a0e);border:1px solid var(--red);border-radius:var(--r);padding:16px;font-weight:700;margin-bottom:12px;font-size:15px;animation:pulse 2s infinite}
+.resume span{color:var(--red)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,77,94,.15)}}
+.challenge{background:var(--card);border:1px solid var(--acc);border-radius:var(--r);padding:14px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px}
+.challenge>div:first-child{display:flex;gap:10px;align-items:center}
+.challenge small,.p-txt small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.ch-btns{display:flex;gap:8px;flex-wrap:wrap}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 20px}
+.tile{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 14px;text-align:left;min-height:108px;transition:transform .1s}
+.tile:active{transform:scale(.97)}
+.tile .ic{font-size:30px;display:block;margin-bottom:8px}
+.tile b{font-size:17px;display:block}.tile small{color:var(--muted);font-size:12px}
+.tile.main{grid-column:span 2;background:linear-gradient(135deg,#0f3d24,#0a2a3a);border-color:#1f6b45}
+.tile.main::after{content:"⚽";position:absolute;right:-10px;bottom:-24px;font-size:110px;opacity:.12}
+.sec{font-size:15px;font-weight:800;margin:18px 0 10px}
+.live-row{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:8px;text-align:left}
+.lr-players{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;font-weight:700}
+.lr-players span:last-child{text-align:right}
+.lr-players b{background:var(--bg2);padding:4px 10px;border-radius:10px;font-size:18px}
+.live-row small{display:block;color:var(--muted);font-size:12px;margin-top:6px;text-align:center}
+.empty{padding:20px}
+/* avatars + rows */
+.av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;flex-shrink:0;border:2px solid rgba(255,255,255,.08)}
+.av.lg{width:58px;height:58px;font-size:24px}.av.xl{width:92px;height:92px;font-size:40px}
+.p-row,.rk-row{width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:8px;text-align:left}
+.p-txt{flex:1;min-width:0}.p-txt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chev{color:var(--muted);font-size:22px}
+.tag-admin{font-size:10px;background:var(--acc2);color:#00131c;padding:2px 6px;border-radius:6px;vertical-align:middle}
+/* windows */
+.win{position:fixed;inset:0;z-index:50;background:var(--bg);transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.win.open{transform:none}
+.win-head{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px;border-bottom:1px solid var(--line);background:rgba(7,13,10,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.win-head b{text-align:center;font-size:17px}
+.win-head button{background:none;border:0;font-size:26px;height:40px}
+.win-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(30px + env(safe-area-inset-bottom));max-width:640px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.card.pad{display:flex;flex-direction:column;gap:10px}
+/* duel */
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;padding:10px 0}
+.vs>div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.vs-txt{font-size:30px;font-weight:900;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1;min-width:70px;padding:13px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);font-weight:700;font-size:15px}
+.chip.on{background:rgba(57,255,136,.12);border-color:var(--acc);color:var(--acc)}
+.stake{display:flex;align-items:center;justify-content:space-between;background:var(--bg2);border:2px solid var(--acc);border-radius:22px;padding:14px;box-shadow:inset 0 0 30px rgba(57,255,136,.08)}
+.st-btn{width:62px;height:62px;border-radius:50%;border:0;background:var(--card);font-size:32px;font-weight:700;color:var(--acc)}
+.st-btn:active{background:var(--line)}
+.st-val{text-align:center}.st-val .st-n{font-size:54px;font-weight:900;line-height:1}.st-val small{display:block;color:var(--muted);font-size:12px}
+.quick{display:flex;gap:6px}.quick button{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:none;font-weight:700;color:var(--muted)}
+/* live */
+.scoreboard{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:linear-gradient(135deg,#0f2a1c,#0b1d2b);border:1px solid var(--line);border-radius:var(--r);padding:14px 8px}
+.sb-team{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px;min-width:0}
+.sb-team b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-mid{text-align:center;padding:0 6px}
+.sb-score{font-size:44px;font-weight:900;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.sb-clock{display:inline-block;background:var(--red);color:#fff;font-weight:800;border-radius:8px;padding:2px 10px;font-size:14px}
+.sb-meta{color:var(--muted);font-size:11px;margin-top:6px}
+.pitch{position:relative;width:100%;aspect-ratio:16/10;border-radius:16px;overflow:hidden;border:2px solid rgba(255,255,255,.5);background:repeating-linear-gradient(90deg,#1f8a3f 0 10%,#23974a 10% 20%)}
+.pitch .ln{position:absolute;border:2px solid rgba(255,255,255,.55)}
+.pitch .half{left:50%;top:0;bottom:0;border-width:0 0 0 2px}
+.pitch .circle{left:50%;top:50%;width:22%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
+.pitch .box-l{left:-2px;top:25%;width:14%;height:50%}.pitch .box-r{right:-2px;top:25%;width:14%;height:50%}
+.pitch .goal-l{left:-2px;top:42%;width:3%;height:16%;background:rgba(255,255,255,.25)}.pitch .goal-r{right:-2px;top:42%;width:3%;height:16%;background:rgba(255,255,255,.25)}
+.dot{position:absolute;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);transition:left 1.3s ease-in-out,top 1.3s ease-in-out;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.dot.a{background:#00c2ff}.dot.b{background:#ff4d5e}
+.ball{position:absolute;width:11px;height:11px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);transition:left 1.1s cubic-bezier(.3,.7,.4,1),top 1.1s cubic-bezier(.3,.7,.4,1);box-shadow:0 0 8px #fff;z-index:2}
+.flash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:rgba(0,0,0,.55);font-size:34px;font-weight:900;z-index:3;animation:pop .4s}
+.flash small{font-size:16px;font-weight:600;margin-top:6px}
+@keyframes pop{from{transform:scale(1.4);opacity:0}}
+.legend{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.events{display:flex;flex-direction:column;gap:6px}
+.ev{display:flex;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.ev.new{animation:pop .4s}
+.ev-min{color:var(--acc);font-weight:800;min-width:30px}
+.ev-goal{border-color:var(--acc)}.ev-red{border-color:var(--red)}.ev-yellow{border-color:var(--yel)}
+.score-in{display:flex;align-items:flex-end;gap:10px}
+.score-in label{flex:1;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px;min-width:0}
+.score-in .input{text-align:center;font-size:24px;font-weight:900;padding:10px}
+.score-in span{font-size:24px;font-weight:900;padding-bottom:10px}
+.final{background:linear-gradient(135deg,#3b2f00,#1a1500);border:1px solid var(--yel);border-radius:var(--r);padding:16px;text-align:center;font-size:17px}
+.ctl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ctl-grid button{padding:13px 8px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctl-grid button:active{background:var(--line)}
+.ctl-grid .wide{grid-column:span 2}
+.row-in{display:flex;gap:8px}
+.admin{border-color:var(--acc2)}
+/* ranking / profile */
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1;padding:11px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-weight:700}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#03140a}
+.rk-pos{width:28px;text-align:center;font-weight:900;font-size:18px}
+.rk-name{flex:1;min-width:0}.rk-name small{display:block;color:var(--muted);font-size:12px}
+.rk-net{font-weight:900;font-size:17px}
+.prof{align-items:center;text-align:center}
+.prof h2{font-size:24px}
+.badge{display:inline-block;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;background:var(--bg2);border:1px solid var(--line)}
+.badge.good{color:var(--acc);border-color:rgba(57,255,136,.4)}.badge.bad{color:var(--red);border-color:rgba(255,77,94,.5)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+.stats div{background:var(--bg2);border-radius:12px;padding:10px 4px}
+.stats b{display:block;font-size:20px}.stats small{color:var(--muted);font-size:11px}
+.hist{font-size:14px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.hist small{color:var(--muted);margin-left:6px}
+.d-top{display:flex;gap:10px;align-items:center}.d-top small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.code-box{background:var(--bg2);border:1px dashed var(--acc);border-radius:14px;padding:12px;text-align:center}
+.code-box small{display:block;color:var(--muted);font-size:12px}.code-box b{font-size:20px;letter-spacing:1px;word-break:break-all}
+.big-emoji{font-size:44px;text-align:center}
+.file{position:relative;overflow:hidden}.file input{position:absolute;left:-9999px}
+.photo{width:100%;border-radius:14px;display:block}
+.two{display:flex;gap:8px}
+.photo-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick{position:relative;aspect-ratio:1;border:1px dashed var(--acc);border-radius:16px;background:var(--bg2);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.pick input{position:absolute;left:-9999px}
+.pick span{font-size:28px;padding:8px;display:flex;flex-direction:column;gap:2px}
+.pick span b{font-size:13px}.pick span small{font-size:10px;color:var(--muted)}
+.pick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pick.done span{display:none}
+.av{overflow:hidden}.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av-edit{position:relative;display:inline-block;cursor:pointer}.av-edit input{position:absolute;left:-9999px}
+.av-edit::after{content:"📷";position:absolute;right:-4px;bottom:-4px;background:var(--card);border:1px solid var(--line);border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.streams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stream{background:#000;border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.stream.big{grid-column:span 2}
+.stream iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
+.stream .st-head{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;font-size:12px;background:var(--card)}
+.stream .st-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-status{font-size:11px;white-space:nowrap}
+.st-psn{font-size:11px;color:var(--muted);padding:4px 8px;background:var(--card);border-top:1px solid var(--line)}
+.st-off{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:12px;color:var(--muted)}
+.foot-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+.foot-strip::-webkit-scrollbar{display:none}
+.fs-card{flex:0 0 auto;min-width:170px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left}
+.fs-card .fs-top{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px;gap:6px}
+.fs-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:2px 0}
+.fs-row span{display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fs-row b{font-size:15px;font-variant-numeric:tabular-nums}
+.crest{width:18px;height:18px;object-fit:contain;flex-shrink:0}
+.live-dot{color:var(--red);font-weight:800}
+.comp-h{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;margin:14px 0 6px}
+.comp-h img{width:22px;height:22px;object-fit:contain;background:#fff;border-radius:4px;padding:1px}
+.fm{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px;display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center}
+.fm.live{border-color:rgba(255,77,94,.6)}
+.fm-time{font-size:12px;color:var(--muted);text-align:center;font-weight:700}
+.fm.live .fm-time{color:var(--red)}
+.fm-teams div{display:flex;align-items:center;gap:8px;font-size:14px;padding:2px 0}
+.fm-score div{font-weight:900;font-size:16px;text-align:right;padding:2px 0;font-variant-numeric:tabular-nums}
+.fm-links{grid-column:1 / -1;display:flex;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.fm-links a{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--acc);text-decoration:none;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 4px}
+.chips.small .chip{min-width:auto;flex:0 0 auto;padding:9px 12px;font-size:13px}
+.chips.small{flex-wrap:nowrap;overflow-x:auto}
+.st-table{width:100%;border-collapse:collapse;font-size:13px}
+.st-table th{color:var(--muted);font-weight:600;font-size:11px;text-align:center;padding:6px 2px}
+.st-table th:nth-child(2){text-align:left}
+.st-table td{padding:8px 2px;border-top:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
+.st-table td.tm{text-align:left;display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap;overflow:hidden;max-width:150px}
+.st-table td.pts{font-weight:900;color:var(--acc)}
+.st-table td.pos{color:var(--muted);font-weight:700;width:24px}
+.rules{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px}
+.rules summary{font-weight:700;cursor:pointer}
+.rules-txt{margin-top:10px;font-size:13px;line-height:1.5;color:#cfe3d6}
+.rules-txt li{margin:4px 0 4px 18px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}
+.check input{width:22px;height:22px;flex-shrink:0;accent-color:var(--acc)}
+.trust{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;margin-top:6px;border:1px solid}
+.trust.l1{color:#ffd23f;border-color:rgba(255,210,63,.45);background:rgba(255,210,63,.08)}
+.trust.l2{color:#00c2ff;border-color:rgba(0,194,255,.45);background:rgba(0,194,255,.08)}
+.trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
+.trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
+.tile.locked{opacity:.5}
+/* ====== NOUVEAU DESIGN : cases flottantes + pages qui défilent ====== */
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 15% 20%,rgba(57,255,136,.16),transparent 70%),radial-gradient(35% 30% at 85% 30%,rgba(0,194,255,.14),transparent 70%),radial-gradient(40% 35% at 50% 90%,rgba(155,89,255,.13),transparent 70%);animation:bgmove 18s ease-in-out infinite alternate}
+@keyframes bgmove{to{transform:translate(4%,-3%) rotate(6deg)}}
+.pg-tabs{position:sticky;top:calc(env(safe-area-inset-top) + 64px);z-index:4;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(18,30,24,.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:5px;margin:6px 0 14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pg-tabs button{position:relative;z-index:1;background:none;border:0;color:var(--muted);font-weight:800;font-size:13px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:color .25s,transform .15s}
+.pg-tabs button span{font-size:20px;transition:transform .3s}
+.pg-tabs button.on{color:#03140a}.pg-tabs button.on span{transform:scale(1.15) translateY(-1px)}
+.pg-tabs button:active{transform:scale(.92)}
+.pg-ind{position:absolute;z-index:0;top:5px;bottom:5px;left:0;border-radius:14px;background:linear-gradient(135deg,var(--acc),#2fe0c0);box-shadow:0 6px 20px rgba(57,255,136,.45);transition:transform .35s cubic-bezier(.2,.9,.3,1.2),width .35s}
+.dot-n{position:absolute;top:2px;right:18%;background:var(--red);color:#fff;font-style:normal;font-size:10px;border-radius:99px;padding:1px 5px}
+.pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;align-items:flex-start}
+.pager::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 16px 10px;min-width:0}
+.pager.anim .page>*{animation:rise .5s cubic-bezier(.2,.9,.3,1) both}
+.pager.anim .page>*:nth-child(2){animation-delay:.06s}.pager.anim .page>*:nth-child(3){animation-delay:.12s}.pager.anim .page>*:nth-child(4){animation-delay:.18s}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.swipe-hint{opacity:.6;margin-top:4px}
+.tile{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.09);border-radius:22px;box-shadow:0 12px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .18s cubic-bezier(.2,.9,.3,1.3),box-shadow .2s;animation:float 6s ease-in-out infinite}
+.tiles .tile:nth-child(2n){animation-delay:-3s}.tiles .tile:nth-child(3n){animation-delay:-1.5s}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -4px}}
+.tile:active{transform:scale(.94);box-shadow:0 4px 14px rgba(57,255,136,.35),inset 0 0 0 1px rgba(57,255,136,.5)}
+.tile .ic{font-size:32px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));transition:transform .3s}
+.tile:active .ic{transform:scale(1.2) rotate(-8deg)}
+.hero-tile{display:block;width:100%;min-height:150px;margin-bottom:12px;padding:22px 18px;background:linear-gradient(135deg,rgba(15,80,45,.9),rgba(8,45,60,.9));border:1px solid rgba(57,255,136,.35);box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 30px rgba(57,255,136,.12)}
+.hero-tile::after{content:"⚽";position:absolute;right:-14px;bottom:-30px;font-size:140px;opacity:.13;animation:spin 20s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero-tile b{font-size:24px}.hero-tile .ic{font-size:42px}
+.hero-tile.violet{background:linear-gradient(135deg,rgba(80,30,140,.9),rgba(30,20,80,.9));border-color:rgba(170,110,255,.4)}
+.hero-tile.violet::after{content:"💬"}
+.hero-tile.blue{background:linear-gradient(135deg,rgba(10,60,120,.9),rgba(8,30,60,.9));border-color:rgba(0,194,255,.4)}
+.hero-tile.prem{background:linear-gradient(135deg,rgba(90,65,0,.95),rgba(30,20,0,.95));border-color:rgba(255,204,51,.5)}
+.hero-tile.prem::after{content:"👑"}
+.ripple{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.35),rgba(57,255,136,.15) 40%,transparent 70%);transform:scale(0);animation:ripple .65s ease-out;pointer-events:none;z-index:0}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+.m-card{border-radius:20px;box-shadow:0 10px 26px rgba(0,0,0,.3);transition:transform .15s}.m-card:active{transform:scale(.95)}
+.btn{transition:transform .15s,box-shadow .2s}.btn:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ad-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:20px}
+.ad-box{position:relative;width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
+.ad-box video,.ad-box img{width:100%;max-height:70vh;object-fit:contain;border-radius:16px;background:#000}
+.ad-tag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:3px 8px;border-radius:99px;z-index:2}
+.ad-close{position:absolute;top:-6px;right:-6px;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(20,20,20,.9);color:#fff;font-size:18px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.ad-sound{position:absolute;top:10px;right:44px;background:rgba(0,0,0,.6);border:0;border-radius:99px;font-size:18px;padding:4px 9px;z-index:2}
+.ad-skip.disabled{opacity:.5;pointer-events:auto}
+.ad-box .btn{text-align:center;text-decoration:none}
+.season-head{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#2a2100,#111e17);border:1px solid rgba(255,204,51,.5);border-radius:var(--r);padding:12px}
+.season-head div{text-align:center;display:flex;flex-direction:column;gap:2px}.season-head b{text-transform:capitalize;font-size:17px}
+.season-head .link{font-size:28px;padding:0 10px;color:var(--txt)}
+.p-elo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+textarea.input{min-height:120px;flex-shrink:0;resize:vertical}
+.win-body>*{flex-shrink:0}
+.rev-strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.rev{min-width:250px;max-width:280px;flex-shrink:0;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.rev-top{display:flex;align-items:center;gap:8px}.rev-top .av{width:32px;height:32px}
+.rev p{font-size:14px;line-height:1.4}.rev-stars{font-size:13px}
+.pub-reviews{width:100%}
+.acc{color:var(--acc)}
+.bracket{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.bk-round{min-width:170px;flex:1;display:flex;flex-direction:column;gap:8px;justify-content:space-around}
+.bk-round h4{font-size:13px;color:var(--muted);text-align:center}
+.bk-m{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.bk-m[data-live]{cursor:pointer}
+.bk-p{display:flex;justify-content:space-between;gap:6px;font-size:14px}
+.bk-p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-p.w{color:var(--acc);font-weight:800}
+.stars{display:flex;gap:6px}.stars button{background:none;border:0;font-size:32px;padding:0 2px}
+.tro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tro{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:3px;opacity:.35;filter:grayscale(1)}
+.tro.ok{opacity:1;filter:none;border-color:rgba(255,204,51,.6);background:linear-gradient(135deg,#2a2100,#111e17)}
+.tro span{font-size:26px}.tro b{font-size:12px}.tro small{font-size:10px;color:var(--muted)}
+.bubbles{display:flex;flex-direction:column;gap:6px}
+.bub{max-width:80%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.35;word-wrap:break-word;white-space:pre-wrap;background:var(--card);border:1px solid var(--line);align-self:flex-start}
+.bub.mine{align-self:flex-end;background:linear-gradient(135deg,#1f7a4a,#0e5a6e);border-color:transparent}
+.bub small{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.bub .who{display:block;font-size:12px;font-weight:800;color:var(--acc);margin-bottom:2px}
+.chat-bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg2);max-width:640px;width:100%;margin:0 auto}
+.chat-bar textarea{flex:1;resize:none;height:46px;max-height:120px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:16px inherit;font-family:inherit;outline:none}
+.chat-bar button{width:52px;border-radius:14px;border:0;background:var(--acc);color:#03140a;font-size:20px;font-weight:900}
+.unread{background:var(--red);color:#fff;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:900;margin-left:auto}
+.quick-msg{display:flex;flex-wrap:wrap;gap:6px}
+.quick-msg button{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:99px;padding:7px 11px;font-size:13px;font-family:inherit}
+.install,.push-box{background:linear-gradient(135deg,rgba(57,255,136,.14),rgba(0,194,255,.14));border:1px solid rgba(57,255,136,.45);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;font-size:14px;margin-bottom:12px;text-align:left;width:100%}
+.install b,.push-box b{font-size:16px}
+.alert.click{cursor:pointer;display:block;width:100%;text-align:left;color:#ffb3ba;font-family:inherit}
+.pp-btn{display:block;text-align:center;text-decoration:none;background:#0070e0;color:#fff;font-weight:800;padding:15px;border-radius:14px;font-size:16px}
+.copy-row{display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.copy-row span{flex:1;word-break:break-all}
+.shame{border:2px solid var(--red);border-radius:var(--r);overflow:hidden;background:linear-gradient(180deg,#2a0a0f,#140608)}
+.shame-band{background:var(--red);color:#fff;font-weight:900;text-align:center;padding:8px;letter-spacing:1px;font-size:14px}
+.shame-body{display:flex;gap:14px;align-items:center;padding:14px}
+.shame-body .av{filter:grayscale(1);border:3px solid var(--red)}
+.shame-name{font-size:22px;font-weight:900}
+.shame p{margin-top:4px;font-size:14px}
+.av.gold{border:3px solid #ffcc33;box-shadow:0 0 12px rgba(255,204,51,.6)}
+.crown{font-size:.85em}
+.prem-card{background:linear-gradient(135deg,#3b2a00,#1a1300);border:2px solid #ffcc33;border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:10px}
+.prem-card h2{color:#ffcc33}
+.prem-card li{margin:6px 0 6px 18px}
+.btn.gold{background:linear-gradient(135deg,#ffd54a,#ffb300);color:#2a1d00}
+.form{display:flex;gap:5px;justify-content:center}
+.form span{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900}
+.form .W{background:var(--acc);color:#03140a}.form .L{background:var(--red);color:#fff}.form .D{background:#556;color:#fff}
+.tile.prem{background:linear-gradient(135deg,#3b2a00,#1a1300);border-color:#8a6d00}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:#eef7f1;color:#07120c;padding:13px 18px;border-radius:14px;font-weight:700;z-index:100;max-width:92%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14px}
+</style>
+</head>
+<body>
+
+<div id="loading">⚽ Chargement…</div>
+
+<section id="auth" class="screen hidden">
+  <div class="brand">⚽ Snap<span>Book</span></div>
+  <p class="tag">Défie tes potes sur FIFA</p>
+  <div class="install hidden"></div>
+  <input id="email" type="email" class="input" placeholder="Email" autocomplete="email" autocapitalize="off">
+  <input id="password" type="password" class="input" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password">
+  <button id="login-btn" class="btn">Se connecter</button>
+  <button id="signup-btn" class="btn ghost">Créer un compte</button>
+  <button id="guest-btn" class="link">👀 Visiter sans compte</button>
+  <div class="pub-reviews"></div>
+</section>
+
+<section id="setup" class="screen hidden">
+  <div class="brand">⚽ Snap<span>Book</span></div>
+  <p class="tag">Crée ton profil de joueur</p>
+  <input id="su-code" class="input" placeholder="Code d'invitation" autocapitalize="characters" autocomplete="off">
+  <div class="two"><input id="su-first" class="input" placeholder="Prénom" autocomplete="given-name"><input id="su-last" class="input" placeholder="Nom" autocomplete="family-name"></div>
+  <input id="su-psn" class="input" placeholder="ID PSN exact (celui affiché dans FIFA)" autocapitalize="off" autocomplete="off" maxlength="16">
+  <input id="su-twitch" class="input" placeholder="Pseudo Twitch (pour le direct)" autocapitalize="off" autocomplete="off">
+  <div class="photo-pick">
+    <label class="pick"><input type="file" accept="image/*" id="su-avatar"><img class="hidden" alt=""><span>🖼️<b>Photo de profil</b><small>Visible par tous</small></span></label>
+    <label class="pick"><input type="file" accept="image/*" capture="user" id="su-selfie"><img class="hidden" alt=""><span>🤳<b>Photo de sécurité</b><small>Selfie de ton visage, visible par l'admin seulement</small></span></label>
+  </div>
+  <details class="rules"><summary>📜 Lire le règlement SnapBook</summary><div class="rules-txt"></div></details>
+  <label class="check"><input type="checkbox" id="su-rules"> J'accepte le règlement et je m'engage à payer mes dettes sous 48 h</label>
+  <p class="muted small">🔒 Prénom, nom et photo de sécurité : visibles par l'admin seulement. L'ID PSN et le Twitch ne pourront plus être modifiés. Pendant chaque match, ton adversaire vérifie que ton ID PSN est bien celui affiché à l'écran.</p>
+  <button id="su-btn" class="btn">C'est parti ⚽</button>
+  <button id="su-out" class="link">Se déconnecter</button>
+</section>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <button class="logo" id="home">⚽ Snap<span>Book</span></button>
+    <button class="top-btn" id="top-accounts">💰 Comptes</button>
+  </header>
+  <main id="dash"></main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/config.js"></script>
+<script>
+// ======================= RÉGLAGES =======================
+const cfg = window.SNAPBOOK_CONFIG || {};
+const MATCH_SECONDS = 12 * 60;            // durée réelle d'un match FIFA (2 x 6 min)
+const CONSOLES = ['PS4', 'PS5'];
+const GAMES = ['FIFA 26', 'FIFA 27'];
+const METHODS = ['Virement', 'Liquide'];
+
+let guest = false;
+let sb, me = null, players = {}, byName = {}, windows = [], channel = null, booting = false;
+const listeners = new Set();
+const lastStatus = {};
+
+// ======================= OUTILS =======================
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(msg, ms = 3200) {
+  const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hidden'), ms);
+}
+function hue(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+function av(name, cls = '') {
+  const n = name || '?';
+  const p = byName[String(n).toLowerCase()];
+  if (p?.avatar_path) return `<div class="av ${cls} ${p.is_premium ? 'gold' : ''}"><img src="${esc(avatarUrl(p.avatar_path))}" alt="" loading="lazy"></div>`;
+  return `<div class="av ${cls}" style="background:linear-gradient(135deg,hsl(${hue(n)} 60% 38%),hsl(${(hue(n) + 40) % 360} 60% 24%))">${esc(n[0].toUpperCase())}</div>`;
+}
+const pname = id => players[id]?.username || 'Joueur supprimé';
+function ago(d) {
+  if (!d) return '';
+  const s = Math.floor((Date.now() - new Date(d)) / 1000);
+  if (s < 60) return "à l'instant"; if (s < 3600) return 'il y a ' + Math.floor(s / 60) + ' min';
+  if (s < 86400) return 'il y a ' + Math.floor(s / 3600) + ' h'; return 'il y a ' + Math.floor(s / 86400) + ' j';
+}
+const hoursLeft = d => Math.max(0, Math.round((new Date(d) - Date.now()) / 3600000));
+const isLate = x => x.status === 'open' && new Date(x.due_at) < Date.now();
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+async function rpc(fn, args = {}) {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) { toast('⚠️ ' + error.message, 4500); throw error; }
+  return data;
+}
+function compress(file, max = 1400, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? resolve(b) : reject(new Error('Image illisible')), 'image/jpeg', quality);
+    };
+    img.onerror = () => reject(new Error('Format de photo non supporté'));
+    img.src = url;
+  });
+}
+function playerRow(p, sub) {
+  const s = sub || (p.twitch ? '📺 twitch.tv/' + p.twitch : '');
+  return `<button class="p-row" data-user="${p.id}">${av(p.username)}<div class="p-txt"><b>${p.is_premium ? '<span class="crown">👑</span> ' : ''}${esc(p.username)}${p.is_admin ? ' <span class="tag-admin">ADMIN</span>' : ''}</b><small>${esc(s)}</small></div><span class="chev">›</span></button>`;
+}
+function duelRow(d) {
+  return `<button class="live-row" data-live="${d.id}"><div class="lr-players"><span>${esc(pname(d.player_a))}</span><b>${d.score_a} - ${d.score_b}</b><span>${esc(pname(d.player_b))}</span></div><small>🔴 ${esc(d.console)} · ${esc(d.game)} · ${d.tournament_id ? '🏆 Tournoi' : 'mise ' + d.stake}${d.status === 'dispute' ? ' · ⚖️ litige' : ''}</small></button>`;
+}
+
+function streamBox(uid) {
+  const p = players[uid] || {}, ch = p.twitch || '';
+  const player = ch ? `<iframe src="https://player.twitch.tv/?channel=${encodeURIComponent(ch)}&parent=${encodeURIComponent(location.hostname)}&muted=true&autoplay=true" allow="autoplay; fullscreen" allowfullscreen></iframe>` : '<div class="st-off">Pas de Twitch</div>';
+  return `<div class="stream" data-ch="${esc(ch)}"><div class="st-head"><b>${esc(p.username || '?')}</b><span class="st-status"></span></div>${player}<div class="st-psn">PSN attendu : <b>${esc(p.username || '?')}</b></div></div>`;
+}
+
+// ======================= NOTIFICATIONS =======================
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!cfg.vapidPublic;
+async function notify(kind, id) {
+  try {
+    if (!id) return;
+    const { data: { session } } = await sb.auth.getSession(); if (!session) return;
+    fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ kind, id }) }).catch(() => { });
+  } catch { }
+}
+function keyBytes(b64) {
+  const s = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+async function saveSub(sub) {
+  const j = sub.toJSON();
+  await rpc('save_push_sub', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+}
+async function enablePush() {
+  if (!pushSupported()) { toast(isIOS && !isStandalone() ? "📲 Installe d'abord SnapBook sur ton écran d'accueil, puis ouvre-le depuis l'icône" : 'Notifications non disponibles sur ce téléphone', 5000); return false; }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('Notifications refusées. Tu peux les autoriser dans les réglages du téléphone.', 5000); return false; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(cfg.vapidPublic) });
+    await saveSub(sub);
+    toast('🔔 Notifications activées !');
+    return true;
+  } catch (e) { toast('⚠️ ' + (e.message || 'Impossible d\'activer les notifications'), 5000); return false; }
+}
+async function disablePush() {
+  try {
+    const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+    if (sub) { await sb.rpc('delete_push_sub', { p_endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    toast('🔕 Notifications désactivées');
+  } catch { }
+}
+async function syncPush() {
+  try {
+    if (!pushSupported() || Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+    if (sub) await saveSub(sub);
+  } catch { }
+}
+function pushBanner() {
+  if (!cfg.vapidPublic) return '';
+  let later = 0; try { later = Number(localStorage.getItem('snap_push_later') || 0); } catch { }
+  if (Date.now() - later < 3 * 864e5) return '';
+  if (pushSupported() && Notification.permission === 'default')
+    return `<div class="push-box"><b>🔔 Active les notifications</b><span>Sois prévenu dès qu'un pote te défie ou t'écrit, même appli fermée.</span><button class="btn" data-open="push-on">🔔 Activer</button><button class="link" data-open="push-later">Plus tard</button></div>`;
+  if (isIOS && !isStandalone())
+    return `<div class="push-box"><b>🔔 Reçois les défis en notification</b><span>Installe SnapBook sur ton écran d'accueil (••• puis Partager ⬆️ puis « Sur l'écran d'accueil »), puis ouvre-le depuis l'icône.</span><button class="link" data-open="push-later">Plus tard</button></div>`;
+  return '';
+}
+async function renderPushSettings(box) {
+  if (!box) return;
+  if (!cfg.vapidPublic) { box.innerHTML = '<p class="muted small">Bientôt disponible.</p>'; return; }
+  if (!pushSupported()) { box.innerHTML = `<p class="muted small">${isIOS && !isStandalone() ? "📲 Installe d'abord SnapBook sur ton écran d'accueil, puis ouvre-le depuis l'icône pour activer les notifications." : 'Non disponible sur ce navigateur.'}</p>`; return; }
+  let on = false;
+  try { on = Notification.permission === 'granted' && !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription()); } catch { }
+  box.innerHTML = on
+    ? '<p class="muted small">✅ Activées sur ce téléphone : défis, défis acceptés et messages privés.</p><button class="btn ghost p-off">🔕 Désactiver</button>'
+    : `<p class="muted small">${Notification.permission === 'denied' ? 'Bloquées dans les réglages du téléphone. Autorise SnapBook dans Réglages > Notifications.' : 'Sois prévenu quand on te défie ou t\'écrit.'}</p><button class="btn p-on">🔔 Activer les notifications</button>`;
+  const b = $('.p-on', box) || $('.p-off', box);
+  if (b) b.onclick = async () => { b.disabled = true; on ? await disablePush() : await enablePush(); renderPushSettings(box); };
+}
+
+// ======================= MESSAGES =======================
+let unread = {};            // id de l'expéditeur -> nombre de messages non lus
+let openChatWith;           // undefined = aucune discussion ouverte, null = salon général
+const unreadTotal = () => Object.values(unread).reduce((a, b) => a + b, 0);
+async function loadUnread() {
+  const { data } = await sb.from('messages').select('sender').eq('recipient', me.id).is('read_at', null);
+  unread = {}; (data || []).forEach(m => unread[m.sender] = (unread[m.sender] || 0) + 1);
+}
+function onMessage(m) {
+  if (!m || !me) return;
+  emit('msg', m);
+  if (m.recipient === me.id && openChatWith !== m.sender) {
+    unread[m.sender] = (unread[m.sender] || 0) + 1;
+    toast(`💬 ${pname(m.sender)} : ${m.body.length > 60 ? m.body.slice(0, 60) + '…' : m.body}`, 4500);
+    refreshDashboard();
+  }
+}
+const msgTime = d => { const x = new Date(d); return x.toDateString() === new Date().toDateString() ? hhmm(x) : x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + hhmm(x); };
+
+function openMessages() {
+  openWin('Messages', (body, win) => {
+    async function draw() {
+      const [dm, gen] = await Promise.all([
+        sb.from('messages').select('*').not('recipient', 'is', null).order('created_at', { ascending: false }).limit(300),
+        sb.from('messages').select('*').is('recipient', null).order('created_at', { ascending: false }).limit(1)
+      ]);
+      if (!body.isConnected) return;
+      const convos = {};
+      (dm.data || []).forEach(m => { const other = m.sender === me.id ? m.recipient : m.sender; if (!convos[other]) convos[other] = m; });
+      const g = (gen.data || [])[0];
+      const preview = m => m ? `${m.sender === me.id ? 'Toi : ' : ''}${esc(m.body.length > 45 ? m.body.slice(0, 45) + '…' : m.body)}` : '';
+      body.innerHTML = `
+        <button class="btn big m-new">✏️ Nouveau message</button>
+        <button class="p-row" data-chat="general"><span class="av" style="display:flex;align-items:center;justify-content:center;font-size:22px">📢</span><div class="p-txt"><b>Salon général</b><small>${g ? `${esc(pname(g.sender))} : ${esc(g.body.length > 40 ? g.body.slice(0, 40) + '…' : g.body)}` : 'Parle à tout le groupe'}</small></div><span class="chev">›</span></button>
+        <h3 class="sec">Discussions privées</h3>
+        ${Object.entries(convos).map(([uid, m]) => `<button class="p-row" data-chat="${uid}">${av(pname(uid))}<div class="p-txt"><b>${esc(pname(uid))}</b><small>${preview(m)} · ${msgTime(m.created_at)}</small></div>${unread[uid] ? `<span class="unread">${unread[uid]}</span>` : '<span class="chev">›</span>'}</button>`).join('') || '<p class="muted center empty">Aucune discussion. Touche « Nouveau message » 👆</p>'}`;
+    }
+    body.onclick = e => {
+      if (e.target.closest('.m-new')) return pickRecipient();
+      const r = e.target.closest('[data-chat]'); if (!r) return;
+      openChat(r.dataset.chat === 'general' ? null : r.dataset.chat);
+    };
+    listen(win, type => { if (type === 'msg' || type === 'read') draw(); });
+    body.innerHTML = '<p class="muted center">Chargement…</p>';
+    draw();
+  }, 'messages');
+}
+
+function pickRecipient() {
+  openWin('Nouveau message', (body, win) => {
+    body.innerHTML = `<input class="input m-search" placeholder="🔎 Rechercher un joueur…" autocomplete="off" autocapitalize="off"><div class="m-list"></div>`;
+    const draw = () => {
+      const t = $('.m-search', body).value.trim().toLowerCase();
+      const list = Object.values(players).filter(p => p.id !== me.id && !p.is_banned && (!t || p.username.toLowerCase().includes(t))).sort((a, b) => a.username.localeCompare(b.username));
+      $('.m-list', body).innerHTML = list.map(p => playerRow(p)).join('') || '<p class="muted center empty">Aucun joueur trouvé</p>';
+    };
+    $('.m-search', body).oninput = draw; draw();
+    $('.m-list', body).onclick = e => { const r = e.target.closest('[data-user]'); if (r) { closeWin(win); openChat(r.dataset.user); } };
+  });
+}
+
+function openChat(uid) {
+  const general = uid == null;
+  if (!general && !players[uid]) return toast('Joueur introuvable');
+  openWin(general ? '📢 Salon général' : pname(uid), (body, win) => {
+    const prevChat = openChatWith; openChatWith = general ? null : uid;
+    body.innerHTML = `${general ? '' : `<button class="p-row c-prof" style="padding:8px">${av(pname(uid))}<div class="p-txt"><b>${esc(pname(uid))}</b><small>Voir son profil</small></div><span class="chev">›</span></button>`}
+      <div class="bubbles"><p class="muted center">Chargement…</p></div>`;
+    const bar = document.createElement('div'); bar.className = 'chat-bar';
+    bar.innerHTML = `<textarea maxlength="500" placeholder="${general ? 'Message à tout le groupe…' : 'Écris ton message…'}" rows="1"></textarea><button aria-label="Envoyer">➤</button>`;
+    win.el.appendChild(bar);
+    const ta = $('textarea', bar), sendBtn = $('button', bar), list = $('.bubbles', body);
+    const prof = $('.c-prof', body); if (prof) prof.onclick = () => openProfile(uid);
+    const seen = new Set();
+    const bubble = m => `<div class="bub ${m.sender === me.id ? 'mine' : ''}">${general && m.sender !== me.id ? `<span class="who">${esc(pname(m.sender))}</span>` : ''}${esc(m.body)}<small>${msgTime(m.created_at)}</small></div>`;
+    const toBottom = () => { body.scrollTop = body.scrollHeight; };
+    const quick = () => general ? '' : `<div class="quick-msg">${['Tu as la PS4 ou la PS5 ? 🎮', 'Tu joues à FIFA 26 ou FIFA 27 ?', 'Dispo pour un match ? ⚔️', 'Je te lance le défi maintenant 🔥'].map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
+    async function markRead() { if (!general && unread[uid]) { delete unread[uid]; try { await sb.rpc('mark_read', { p_from: uid }); } catch { } emit('read'); refreshDashboard(); } }
+    async function load() {
+      let q = sb.from('messages').select('*').order('created_at', { ascending: false }).limit(100);
+      q = general ? q.is('recipient', null) : q.or(`and(sender.eq.${me.id},recipient.eq.${uid}),and(sender.eq.${uid},recipient.eq.${me.id})`);
+      const { data } = await q;
+      const msgs = (data || []).reverse(); msgs.forEach(m => seen.add(m.id));
+      list.innerHTML = msgs.length ? msgs.map(bubble).join('') : `<p class="muted center empty">${general ? 'Aucun message. Lance la discussion ! 👋' : 'Aucun message. Dis bonjour 👋'}</p>${quick()}`;
+      toBottom(); markRead();
+    }
+    function add(m) {
+      if (seen.has(m.id)) return; seen.add(m.id);
+      const empty = list.querySelector('.empty'); if (empty) list.innerHTML = '';
+      list.insertAdjacentHTML('beforeend', bubble(m)); toBottom();
+    }
+    listen(win, (type, m) => {
+      if (type !== 'msg') return;
+      const mine = general ? m.recipient == null : (m.recipient != null && ((m.sender === uid && m.recipient === me.id) || (m.sender === me.id && m.recipient === uid)));
+      if (mine) { add(m); markRead(); }
+    });
+    async function send(text) {
+      const v = (text ?? ta.value).trim(); if (!v) return;
+      sendBtn.disabled = true;
+      try {
+        const id = await rpc('send_message', { p_to: general ? null : uid, p_body: v });
+        if (!general) notify('msg', id);
+        add({ id, sender: me.id, recipient: general ? null : uid, body: v, created_at: new Date().toISOString() });
+        if (text == null) ta.value = '';
+        ta.style.height = '';
+      } catch { }
+      sendBtn.disabled = false; ta.focus();
+    }
+    sendBtn.onclick = () => send();
+    ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); send(); } };
+    ta.oninput = () => { ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; };
+    list.onclick = e => { const b = e.target.closest('[data-q]'); if (b) send(b.dataset.q); };
+    const prevClose = win.onClose; win.onClose = () => { openChatWith = prevChat; prevClose && prevClose(); };
+    load();
+  });
+}
+
+// ======================= REDIFFUSIONS TWITCH (litiges) =======================
+async function loadVods(box, duelId) {
+  if (!box) return;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch('/api/vod?duel=' + duelId, { headers: { Authorization: 'Bearer ' + (session?.access_token || '') } });
+    const j = await r.json();
+    if (!j.enabled) { box.innerHTML = '<p class="muted small">🎥 Rediffusions indisponibles (Twitch non configuré).</p>'; return; }
+    if (j.error) { box.innerHTML = `<p class="muted small">🎥 ${esc(j.error)}</p>`; return; }
+    box.innerHTML = `<b class="small">🎥 Rediffusions Twitch</b>${j.vods.map(v => `<div class="ch-btns" style="align-items:center"><small style="flex:1">${esc(v.username)}</small>${v.start ? `<a class="btn sm ghost" href="${esc(v.start)}" target="_blank" rel="noopener">▶️ Début</a>` : ''}${v.end ? `<a class="btn sm" href="${esc(v.end)}" target="_blank" rel="noopener">🏁 Fin du match</a>` : ''}${!v.start ? '<small class="muted">Pas de rediffusion trouvée</small>' : ''}</div>`).join('')}`;
+  } catch { box.innerHTML = '<p class="muted small">🎥 Impossible de charger les rediffusions</p>'; }
+}
+
+// ======================= TOURNOIS =======================
+const T_ROUNDS = { 4: ['Demi-finales', 'Finale'], 8: ['Quarts de finale', 'Demi-finales', 'Finale'] };
+const T_STATUS = { open: '🟢 Inscriptions ouvertes', running: '🔴 En cours', finished: '🏁 Terminé', cancelled: '❌ Annulé' };
+function potText(t) {
+  return t.size === 4
+    ? `🏆 Vainqueur : <b>${t.entry * 4}</b> (sa mise + celle des 3 autres)`
+    : `🥇 1er : <b>${t.entry * 6}</b> (sa mise + 5 mises) · 🥈 2e : <b>${t.entry * 2}</b> (sa mise + celle du joueur qu'il a éliminé en quart)`;
+}
+function openTournaments() {
+  openWin('Tournois', (body, win) => {
+    async function draw() {
+      const [tr, tp] = await Promise.all([
+        sb.from('tournaments').select('*').order('created_at', { ascending: false }).limit(40),
+        sb.from('tournament_players').select('tournament_id,user_id')
+      ]);
+      if (!body.isConnected) return;
+      const count = {}, mine = new Set();
+      (tp.data || []).forEach(x => { count[x.tournament_id] = (count[x.tournament_id] || 0) + 1; if (x.user_id === me.id) mine.add(x.tournament_id); });
+      const list = tr.data || [];
+      const card = t => `<button class="p-row" data-t="${t.id}"><span class="av" style="display:flex;align-items:center;justify-content:center;font-size:22px">🏆</span><div class="p-txt"><b>${esc(t.name)}${mine.has(t.id) ? ' <span class="badge good" style="font-size:11px">Inscrit</span>' : ''}</b><small>${t.status === 'open' ? `${count[t.id] || 0}/${t.size} joueurs` : t.status === 'finished' ? '🥇 ' + esc(pname(t.winner)) : T_STATUS[t.status]} · entrée ${t.entry} · ${esc(t.console)} · ${esc(t.game)}</small></div><span class="chev">›</span></button>`;
+      const sec = (title, arr, empty) => `<h3 class="sec">${title}</h3>${arr.map(card).join('') || `<p class="muted small">${empty}</p>`}`;
+      body.innerHTML = `<button class="btn big t-new">➕ Créer un tournoi</button>
+        ${sec('🟢 Inscriptions ouvertes', list.filter(t => t.status === 'open'), 'Aucun tournoi ouvert. Crée le premier !')}
+        ${sec('🔴 En cours', list.filter(t => t.status === 'running'), 'Aucun tournoi en cours')}
+        ${sec('🏁 Terminés', list.filter(t => t.status === 'finished').slice(0, 10), 'Aucun tournoi terminé')}`;
+    }
+    body.onclick = e => {
+      if (e.target.closest('.t-new')) return openCreateTournament();
+      const r = e.target.closest('[data-t]'); if (r) openTournament(Number(r.dataset.t));
+    };
+    listen(win, type => { if (type === 'tournament' || type === 'duel') redraw(); });
+    const redraw = debounce(draw, 300);
+    body.innerHTML = '<p class="muted center">Chargement…</p>'; draw();
+  }, 'tournois');
+}
+
+function openCreateTournament() {
+  let size = 4, entry = 10, consoleSel = 'PS5', game = 'FIFA 26', maxStake = 100;
+  openWin('Créer un tournoi', async (body, win) => {
+    const chips = (group, list, sel) => `<div class="chips" data-group="${group}">${list.map(v => `<button class="chip ${v === sel ? 'on' : ''}" data-v="${v}">${v}</button>`).join('')}</div>`;
+    body.innerHTML = `
+      <p class="lbl">Nom du tournoi</p><input class="input t-name" maxlength="40" placeholder="Ex : Coupe du vendredi">
+      <p class="lbl">Nombre de joueurs</p>${chips('size', [4, 8], size)}
+      <p class="lbl">Console</p>${chips('console', CONSOLES, consoleSel)}
+      <p class="lbl">Jeu</p>${chips('game', GAMES, game)}
+      <p class="lbl">Mise d'entrée (par joueur)</p>
+      <div class="stake"><button class="st-btn" data-d="-10">−</button><div class="st-val"><span class="st-n">${entry}</span><small>min 10 · max 500</small></div><button class="st-btn" data-d="10">+</button></div>
+      <div class="quick">${[10, 20, 50, 100, 200, 500].map(v => `<button data-q="${v}">${v}</button>`).join('')}</div>
+      <div class="info t-pot"></div>
+      <button class="btn big t-create">🏆 Créer le tournoi</button>
+      <p class="muted small center">Le tournoi démarre tout seul quand il est complet. Tirage au sort des matchs, pas de match nul (prolongation ou tirs au but).</p>`;
+    const pot = () => { $('.t-pot', body).innerHTML = `💰 Cagnotte : <b>${size * entry}</b><br>${potText({ size, entry })}`; };
+    try { const t = await getTrust(me.id); maxStake = t.max_stake || 100; } catch { }
+    const setEntry = v => { if (v > maxStake) toast(`Ton maximum est ${maxStake} (niveau de confiance)`); entry = Math.min(maxStake, Math.max(10, v)); $('.st-n', body).textContent = entry; pot(); };
+    pot();
+    body.onclick = async e => {
+      const chip = e.target.closest('.chip');
+      if (chip) {
+        chip.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === chip));
+        const g = chip.parentElement.dataset.group, v = chip.dataset.v;
+        if (g === 'size') size = Number(v); else if (g === 'console') consoleSel = v; else game = v;
+        return pot();
+      }
+      const st = e.target.closest('.st-btn'); if (st) return setEntry(entry + Number(st.dataset.d));
+      const q = e.target.closest('[data-q]'); if (q) return setEntry(Number(q.dataset.q));
+      const c = e.target.closest('.t-create');
+      if (c) {
+        c.disabled = true;
+        try {
+          const id = await rpc('create_tournament', { p_name: $('.t-name', body).value, p_size: size, p_entry: entry, p_console: consoleSel, p_game: game });
+          toast('🏆 Tournoi créé ! Invite tes potes à le rejoindre');
+          closeWin(win); openTournament(id);
+        } catch { c.disabled = false; }
+      }
+    };
+  });
+}
+
+function openTournament(id) {
+  openWin('Tournoi', (body, win) => {
+    async function draw() {
+      const [tr, tp, du] = await Promise.all([
+        sb.from('tournaments').select('*').eq('id', id).maybeSingle(),
+        sb.from('tournament_players').select('*').eq('tournament_id', id).order('joined_at'),
+        sb.from('duels').select('*').eq('tournament_id', id).neq('status', 'cancelled').order('id')
+      ]);
+      if (!body.isConnected) return;
+      const t = tr.data; if (!t) { body.innerHTML = '<p class="muted center">Tournoi introuvable</p>'; return; }
+      const ps = tp.data || [], duels = du.data || [];
+      const joined = ps.some(x => x.user_id === me.id);
+      const rounds = T_ROUNDS[t.size];
+      const match = (r, sl) => duels.find(d => d.t_round === r && d.t_slot === sl);
+      const line = (d, side) => {
+        const uid = side === 'a' ? d?.player_a : d?.player_b, sc = side === 'a' ? d?.score_a : d?.score_b;
+        const win_ = d && d.winner && d.winner === uid;
+        return `<div class="bk-p ${win_ ? 'w' : ''}"><span>${uid ? esc(pname(uid)) : '<i class="muted">À venir</i>'}</span><b>${d && d.status !== 'pending' ? sc : ''}</b></div>`;
+      };
+      const bracket = rounds.map((title, i) => {
+        const r = i + 1, n = t.size / 2 ** r;
+        return `<div class="bk-round"><h4>${title}</h4>${Array.from({ length: n }, (_, k) => {
+          const d = match(r, k + 1);
+          let extra = '';
+          if (d && d.status === 'pending') {
+            if (d.player_b === me.id) extra = `<button class="btn sm" data-ready="${d.id}">✅ Je suis prêt</button>`;
+            else if (d.player_a === me.id) extra = `<small class="muted">En attente que ${esc(pname(d.player_b))} soit prêt</small>`;
+            else extra = '<small class="muted">⏳ À jouer</small>';
+            if (me.profile.is_admin) extra += `<div class="ch-btns"><button class="btn sm ghost" data-ff="${d.id}" data-w="a">Forfait : ${esc(pname(d.player_a))} gagne</button><button class="btn sm ghost" data-ff="${d.id}" data-w="b">Forfait : ${esc(pname(d.player_b))} gagne</button></div>`;
+          } else if (d && ['live', 'dispute'].includes(d.status)) extra = `<small class="live-dot">${d.status === 'dispute' ? '⚖️ Litige' : '🔴 En direct'} · touche pour voir</small>`;
+          return `<div class="bk-m" ${d && d.status !== 'pending' ? `data-live="${d.id}"` : ''}>${line(d, 'a')}${line(d, 'b')}${extra}</div>`;
+        }).join('')}</div>`;
+      }).join('');
+      body.innerHTML = `
+        <div class="card pad"><h2>🏆 ${esc(t.name)}</h2>
+          <p class="small">${T_STATUS[t.status]} · ${t.size} joueurs · ${esc(t.console)} · ${esc(t.game)}</p>
+          <p class="small">Mise d'entrée : <b>${t.entry}</b> · Cagnotte : <b>${t.size * t.entry}</b></p>
+          <p class="small">${potText(t)}</p>
+          ${t.status === 'finished' ? `<div class="final">🥇 <b>${esc(pname(t.winner))}</b>${t.size === 8 ? `<br>🥈 ${esc(pname(t.runner_up))}` : ''}<br><small class="muted">Les dettes de la cagnotte sont dans Comptes (48 h pour payer)</small></div>` : ''}
+          ${t.status === 'open' && !joined ? `<button class="btn big t-join">✅ Rejoindre (${t.entry})</button>` : ''}
+          ${t.status === 'open' && joined && t.created_by !== me.id ? '<button class="btn ghost t-leave">Quitter le tournoi</button>' : ''}
+          ${(t.status === 'open' && t.created_by === me.id) || (['open', 'running'].includes(t.status) && me.profile.is_admin) ? '<button class="btn ghost danger t-cancel">Annuler le tournoi</button>' : ''}
+        </div>
+        <h3 class="sec">👥 Joueurs (${ps.length}/${t.size})</h3>
+        ${ps.map(x => `<div class="p-row">${av(pname(x.user_id))}<div class="p-txt"><b>${esc(pname(x.user_id))}</b><small>${x.user_id === t.created_by ? 'Créateur' : 'Inscrit ' + ago(x.joined_at)}</small></div></div>`).join('')}
+        ${t.status === 'open' ? `<p class="muted small center">Encore ${t.size - ps.length} place(s). Le tournoi démarre automatiquement quand il est complet.</p>` : ''}
+        ${t.status !== 'open' ? `<h3 class="sec">📋 Tableau</h3><div class="bracket">${bracket}</div>` : ''}`;
+    }
+    body.onclick = async e => {
+      const b = e.target.closest('button');
+      if (!b) { const m = e.target.closest('[data-live]'); if (m) openLive(Number(m.dataset.live)); return; }
+      b.disabled = true;
+      try {
+        if (b.classList.contains('t-join')) {
+          if (confirm('Rejoindre ce tournoi ? Si tu perds, tu devras payer ta mise d\'entrée sous 48 h.')) {
+            await rpc('join_tournament', { p_t: id }); toast('✅ Inscrit au tournoi !'); notify('tournament', id);
+          }
+        } else if (b.classList.contains('t-leave')) { await rpc('leave_tournament', { p_t: id }); toast('Tu as quitté le tournoi'); }
+        else if (b.classList.contains('t-cancel')) { if (confirm('Annuler ce tournoi ? Personne ne paiera rien.')) { await rpc('cancel_tournament', { p_t: id }); toast('Tournoi annulé'); } }
+        else if (b.dataset.ready) { await rpc('respond_duel', { p_duel: Number(b.dataset.ready), p_accept: true }); notify('duel', Number(b.dataset.ready)); openLive(Number(b.dataset.ready)); }
+        else if (b.dataset.ff) { if (confirm('Valider ce forfait (3-0) ?')) { await rpc('admin_finish', { p_duel: Number(b.dataset.ff), p_a: b.dataset.w === 'a' ? 3 : 0, p_b: b.dataset.w === 'a' ? 0 : 3 }); notify('tournament', id); } }
+      } catch { }
+      b.disabled = false; draw();
+    };
+    const redraw = debounce(draw, 300);
+    listen(win, (type, row) => { if (type === 'tournament' || (type === 'duel' && row && row.tournament_id === id)) redraw(); });
+    body.innerHTML = '<p class="muted center">Chargement…</p>'; draw();
+  });
+}
+
+// ======================= AVIS =======================
+function openFeedback() {
+  let rating = 0, cat = 'avis';
+  openWin('Ton avis', (body, win) => {
+    async function mine() {
+      const { data } = await sb.from('feedback').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(20);
+      const box = $('.fb-mine', body); if (!box) return;
+      box.innerHTML = (data || []).map(f => `<div class="hist">${{ avis: '💬', idee: '💡', bug: '🐞' }[f.category]} ${esc(f.message.length > 70 ? f.message.slice(0, 70) + '…' : f.message)}<small>${ago(f.created_at)} · ${{ new: '📨 Envoyé', read: '👀 Lu par l\'admin', done: '✅ Pris en compte' }[f.status]}${f.published ? ' · 🌍 Publié' : ''}</small>${f.allow_public ? `<button class="link fb-unpub" data-id="${f.id}">${f.published ? 'Retirer mon avis public' : 'Ne pas publier'}</button>` : ''}</div>`).join('') || '<p class="muted small">Aucun avis envoyé pour l\'instant</p>';
+    }
+    body.innerHTML = `
+      <div class="info">Ton avis aide à améliorer SnapBook ! Une idée, un bug, un truc qui te plaît ou pas : dis-le 🙏</div>
+      <p class="lbl">Ta note</p><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}">☆</button>`).join('')}</div>
+      <p class="lbl">C'est…</p><div class="chips fb-cat"><button class="chip on" data-v="avis">💬 Un avis</button><button class="chip" data-v="idee">💡 Une idée</button><button class="chip" data-v="bug">🐞 Un bug</button></div>
+      <textarea class="input fb-msg" rows="5" maxlength="1000" placeholder="Écris ton message…"></textarea>
+      <label class="check"><input type="checkbox" class="fb-pub"> 🌍 J'accepte que mon avis soit publié avec mon pseudo, pour donner envie à d'autres de rejoindre SnapBook</label>
+      <button class="btn big fb-send">📨 Envoyer</button>
+      <h3 class="sec">Mes avis envoyés</h3><div class="fb-mine"></div>`;
+    const paint = () => body.querySelectorAll('[data-star]').forEach(b => b.textContent = Number(b.dataset.star) <= rating ? '⭐' : '☆');
+    body.onclick = async e => {
+      const st = e.target.closest('[data-star]'); if (st) { rating = Number(st.dataset.star); return paint(); }
+      const un = e.target.closest('.fb-unpub'); if (un) { try { await rpc('unpublish_my_feedback', { p_id: Number(un.dataset.id) }); toast('Ton avis ne sera pas publié'); publicReviews = null; } catch { } return mine(); }
+      const c = e.target.closest('.fb-cat .chip'); if (c) { cat = c.dataset.v; body.querySelectorAll('.fb-cat .chip').forEach(x => x.classList.toggle('on', x === c)); return; }
+      const s = e.target.closest('.fb-send');
+      if (s) {
+        const msg = $('.fb-msg', body).value.trim();
+        if (msg.length < 3) return toast('Écris au moins quelques mots');
+        s.disabled = true;
+        try {
+          await rpc('send_feedback', { p_rating: rating || null, p_category: cat, p_message: msg, p_public: $('.fb-pub', body).checked });
+          notify('feedback', 1);
+          toast('🙏 Merci pour ton avis !'); $('.fb-msg', body).value = ''; rating = 0; paint(); mine();
+        } catch { }
+        s.disabled = false;
+      }
+    };
+    mine();
+  });
+}
+
+// ======================= LIVES TWITCH =======================
+function openLives() {
+  openWin('Lives Twitch', (body, win) => {
+    let shown = '';
+    const twitchPlayer = ch => `<iframe src="https://player.twitch.tv/?channel=${encodeURIComponent(ch)}&parent=${encodeURIComponent(location.hostname)}&autoplay=true" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+    async function load() {
+      const members = Object.values(players).filter(p => p.twitch && !p.is_banned);
+      const live = {}; let enabled = true;
+      for (let i = 0; i < members.length; i += 10) {
+        try {
+          const r = await fetch('/api/twitch?logins=' + members.slice(i, i + 10).map(p => p.twitch).join(','));
+          const j = await r.json();
+          if (!j.enabled) { enabled = false; break; }
+          Object.assign(live, j.live || {});
+        } catch { }
+      }
+      if (!body.isConnected) return;
+      const on = members.filter(p => live[p.twitch.toLowerCase()]);
+      const off = members.filter(p => !live[p.twitch.toLowerCase()]);
+      const row = (p, st) => `<button class="p-row lv-row" data-ch="${esc(p.twitch)}">${av(p.username)}<div class="p-txt"><b>${p.is_premium ? '<span class="crown">👑</span> ' : ''}${esc(p.username)}</b><small>${st ? '🔴 En direct · ' + esc(st.game || 'Jeu inconnu') : 'Hors ligne · twitch.tv/' + esc(p.twitch)}</small></div><span class="chev">${st ? '▶️' : '›'}</span></button>`;
+      $('.lv-list', body).innerHTML = `
+        ${!enabled ? '<p class="muted small">Détection automatique indisponible : touche un membre pour ouvrir son stream.</p>' : ''}
+        <h3 class="sec">🔴 En direct ${enabled ? `(${on.length})` : ''}</h3>
+        ${enabled ? (on.length ? on.map(p => row(p, live[p.twitch.toLowerCase()])).join('') : '<p class="muted center empty">Personne ne stream pour l\'instant</p>') : ''}
+        <h3 class="sec">💤 ${enabled ? 'Hors ligne' : 'Membres'}</h3>
+        ${(enabled ? off : members).map(p => row(p, null)).join('') || '<p class="muted center empty">Aucun membre</p>'}`;
+    }
+    body.addEventListener('click', e => {
+      const r = e.target.closest('.lv-row'); if (!r) return;
+      shown = r.dataset.ch;
+      $('.lv-player', body).innerHTML = `<div class="stream big">${twitchPlayer(shown)}</div>`;
+      body.scrollTop = 0; win.el.scrollTop = 0;
+    });
+    body.innerHTML = '<div class="lv-player"></div><div class="lv-list"><p class="muted center empty">Chargement…</p></div>';
+    load();
+    const t = setInterval(load, 45000);
+    const prev = win.onClose; win.onClose = () => { clearInterval(t); prev && prev(); };
+  });
+}
+
+// ======================= RÈGLEMENT & CONFIANCE =======================
+const RULES_HTML = `<ul>
+  <li><b>Mises</b> : minimum 10, maximum 500 selon ton niveau.</li>
+  <li><b>Paiement sous 48 h</b> : le perdant paie la mise au gagnant dans les 48 h, et envoie la preuve dans l'app.</li>
+  <li><b>Pas de paiement = pas de jeu</b> : tant qu'une dette n'est pas réglée, impossible de lancer ou d'accepter un duel.</li>
+  <li><b>Retard</b> : après 48 h, un badge rouge apparaît sur ton profil, visible par tout le groupe.</li>
+  <li><b>15 jours de retard = exclusion définitive</b> : ton nom et ta photo s'affichent dans la liste « Mauvais payeurs », visible par tous les membres. Ton ID PSN et ton Twitch restent bloqués : impossible de revenir.</li>
+  <li><b>Parrain responsable</b> : si ton invité est exclu pour impayé, tu redescends au niveau 1 pendant 30 jours et tu ne peux plus inviter tant qu'il n'a pas payé.</li>
+  <li><b>Niveaux de confiance</b> : mises de 10 à 500. Niveau 1 (mise max 100), 2 (200), 3 (300), 4 (500). Paie à l'heure et joue pour monter. 3 retards = retour au niveau 1. Tu ne peux pas avoir plus de 2 mises max en jeu en même temps.</li>
+  <li><b>Niveau 4 « VIP crédit »</b> (15 paiements à l'heure, 20 matchs, 0 retard) : tu peux choisir une date de remboursement jusqu'à 1 mois après le match et continuer à jouer. <b>Date dépassée = exclusion définitive immédiate.</b></li>
+  <li><b>Scores</b> : les deux joueurs entrent le score avec la photo de fin de match. Si l'un ne répond pas sous 2 h, le score de l'autre est validé. Faux score = avertissement de triche (retour au niveau 1). 2 avertissements = exclusion définitive.</li>
+  <li><b>Honnêteté</b> : ton ID PSN doit être celui affiché dans FIFA, et le direct Twitch doit être lancé pendant le duel. Toute triche = exclusion.</li>
+  <li><b>Entre amis</b> : SnapBook ne garde jamais d'argent. Les paiements se font directement entre joueurs, sous leur responsabilité.</li>
+</ul>`;
+document.querySelectorAll('.rules-txt').forEach(e => e.innerHTML = RULES_HTML);
+const TRUST = { 0: ['🚫', 'Exclu'], 1: ['🟡', 'Nouveau'], 2: ['🔵', 'Fiable'], 3: ['🟢', 'Confirmé'], 4: ['💎', 'VIP crédit'] };
+async function getTrust(uid) {
+  const { data } = await sb.rpc('trust_info', { p_user: uid });
+  return (data && data[0]) || { level: 1, max_stake: 100, on_time: 0, late: 0, played: 0, overdue_days: 0, parrain_penalty: false };
+}
+function trustBadge(t) {
+  if (t.level === 0) return `<span class="trust l0">🚫 Exclu définitivement</span>`;
+  if (t.parrain_penalty) return `<span class="trust l0">⚠️ Niveau 1 · sanction parrain (invité exclu)</span>`;
+  if (t.overdue_days > 0) return `<span class="trust l0">🚨 Dette en retard de ${t.overdue_days} j · exclusion à 15 j</span>`;
+  if (t.level === 4) return `<span class="trust l3">💎 Niveau 4 · VIP crédit · mise max ${t.max_stake}</span>`;
+  if (t.overdue_days > 0 || (t.late && t.level === 1 && t.late >= 3)) return `<span class="trust l0">⚠️ Niveau ${t.level} · ${TRUST[t.level][1]} · mise max ${t.max_stake}</span>`;
+  const [ic, nm] = TRUST[t.level] || TRUST[1];
+  return `<span class="trust l${t.level}">${ic} Niveau ${t.level} · ${nm} · mise max ${t.max_stake}</span>`;
+}
+const hasPay = p => !!(p && (p.has_iban || p.accept_cash));
+function openRules(force) {
+  if (windows.some(w => w.key === 'rules')) return;
+  openWin('Règlement', (body, win) => {
+    body.innerHTML = `<div class="card pad"><b>📜 Règlement SnapBook</b><div class="rules-txt">${RULES_HTML}</div></div>
+      ${force ? `<label class="check"><input type="checkbox" class="r-ok"> J'accepte le règlement et je m'engage à payer mes dettes sous 48 h</label>
+      <button class="btn r-btn">Valider</button>` : ''}`;
+    const b = $('.r-btn', body);
+    if (b) b.onclick = async () => {
+      if (!$('.r-ok', body).checked) return toast('Coche la case pour accepter');
+      b.disabled = true;
+      try { await rpc('accept_rules'); await loadPlayers(); toast('Règlement accepté ✅'); closeWin(win); } catch { b.disabled = false; }
+    };
+  }, 'rules');
+}
+
+// ======================= PREMIUM =======================
+function openPremium() {
+  openWin('Premium', (body, win) => {
+    const draw = () => {
+      const p = me.profile;
+      const perks = `<ul>
+        <li>👑 <b>Badge et cadre doré</b> sur ton profil, visibles par tous</li>
+        <li>📊 <b>Statistiques avancées</b> : séries de victoires, forme du moment, ta victime préférée et ta bête noire</li>
+        <li>🎟️ <b>10 codes d'invitation</b> au lieu de 5</li>
+        <li>❤️ Tu soutiens le développement de SnapBook</li></ul>`;
+      if (p.is_premium) {
+        body.innerHTML = `<div class="prem-card"><h2>👑 Tu es Premium</h2><p>Merci pour ton soutien ! Tes avantages :</p>${perks}
+          ${cfg.portalLink ? `<a class="btn ghost" href="${esc(cfg.portalLink)}" target="_blank" rel="noopener">Gérer ou résilier mon abonnement</a>` : '<p class="muted small">Pour résilier, utilise le lien reçu par email de Stripe.</p>'}</div>`;
+        return;
+      }
+      if (!cfg.premiumLink) { body.innerHTML = `<div class="prem-card"><h2>👑 SnapBook Premium</h2>${perks}<p class="muted small">Bientôt disponible.</p></div>`; return; }
+      const link = `${cfg.premiumLink}?client_reference_id=${encodeURIComponent(me.id)}${me.email ? '&prefilled_email=' + encodeURIComponent(me.email) : ''}`;
+      body.innerHTML = `<div class="prem-card"><h2>👑 SnapBook Premium</h2>${perks}
+        <a class="btn gold big" href="${esc(link)}" target="_blank" rel="noopener">Passer Premium · ${esc(cfg.premiumPrice)}</a>
+        <p class="muted small center">Paiement sécurisé par carte avec Stripe. Sans engagement, résiliable à tout moment. Ton Premium s'active automatiquement après le paiement.</p></div>`;
+    };
+    listen(win, () => { });
+    const t = setInterval(async () => { const was = me.profile.is_premium; await loadPlayers(); if (me.profile.is_premium !== was) { draw(); refreshDashboard(); if (me.profile.is_premium) toast('👑 Bienvenue dans le Premium !', 5000); } }, 5000);
+    const prev = win.onClose; win.onClose = () => { clearInterval(t); prev && prev(); };
+    draw();
+  });
+}
+async function advancedStats(uid) {
+  const { data } = await sb.from('duels').select('*').eq('status', 'finished').or(`player_a.eq.${uid},player_b.eq.${uid}`).order('ended_at', { ascending: true }).limit(500);
+  const list = data || [];
+  let cur = 0, best = 0; const beat = {}, lostTo = {};
+  const res = list.map(d => {
+    const opp = d.player_a === uid ? d.player_b : d.player_a;
+    const r = !d.winner ? 'D' : d.winner === uid ? 'W' : 'L';
+    if (r === 'W') { cur = cur >= 0 ? cur + 1 : 1; beat[opp] = (beat[opp] || 0) + 1; }
+    else if (r === 'L') { cur = cur <= 0 ? cur - 1 : -1; lostTo[opp] = (lostTo[opp] || 0) + 1; }
+    else cur = 0;
+    best = Math.max(best, cur);
+    return r;
+  });
+  const top = o => { const e = Object.entries(o).sort((a, b) => b[1] - a[1])[0]; return e ? `${pname(e[0])} (${e[1]})` : '—'; };
+  return { form: res.slice(-10), cur, best, victim: top(beat), nemesis: top(lostTo), list };
+}
+
+// ======================= TROPHÉES =======================
+async function showTrophies(box, uid, st, tr, a) {
+  if (!box) return;
+  let monthKing = false;
+  try {
+    const d = new Date(); const since = new Date(d.getFullYear(), d.getMonth(), 1).toISOString();
+    const { data } = await sb.rpc('get_season', { p_month: ymd(monthOffset(0)) });
+    const top = (data || [])[0]; monthKing = !!(top && top.user_id === uid && top.points > 0);
+  } catch { }
+  const wins = (a.list || []).filter(d => d.winner === uid);
+  const oppScore = d => d.player_a === uid ? d.score_b : d.score_a;
+  const myScore = d => d.player_a === uid ? d.score_a : d.score_b;
+  const cleanSheets = wins.filter(d => oppScore(d) === 0).length;
+  const bigWin = wins.some(d => myScore(d) - oppScore(d) >= 4);
+  const invited = Object.values(players).filter(p => p.invited_by === uid).length;
+  const T = [
+    ['🎮', 'Premier match', 'Jouer 1 match', st.played >= 1],
+    ['🔟', 'Habitué', 'Jouer 10 matchs', st.played >= 10],
+    ['💯', 'Légende', 'Jouer 50 matchs', st.played >= 50],
+    ['🏆', 'Première victoire', 'Gagner 1 match', st.wins >= 1],
+    ['💪', 'Machine', 'Gagner 10 matchs', st.wins >= 10],
+    ['👑', 'Roi du FIFA', 'Gagner 25 matchs', st.wins >= 25],
+    ['🔥', 'En feu', '3 victoires d\'affilée', a.best >= 3],
+    ['⚡', 'Inarrêtable', '5 victoires d\'affilée', a.best >= 5],
+    ['🧤', 'Mur', 'Gagner sans encaisser de but', cleanSheets >= 1],
+    ['💥', 'Démolition', 'Gagner avec 4 buts d\'écart', bigWin],
+    ['💸', 'Bon payeur', '5 paiements à l\'heure, 0 retard', tr.on_time >= 5 && tr.late === 0],
+    ['🤝', 'Recruteur', 'Inviter 3 membres', invited >= 3],
+    ['🥇', 'Roi du mois', '1er de la saison en cours', monthKing],
+    ['🏆', 'Champion', 'Gagner une saison', (a.titles || 0) >= 1],
+    ['💎', 'Diamant', 'Atteindre 1250 ELO', (a.elo || 0) >= 1250]
+  ];
+  const got = T.filter(t => t[3]).length;
+  box.innerHTML = `<p class="muted small">${got} / ${T.length} débloqués</p><div class="tro-grid">${T.map(([ic, nm, how, ok]) =>
+    `<div class="tro ${ok ? 'ok' : ''}"><span>${ic}</span><b>${nm}</b><small>${how}</small></div>`).join('')}</div>`;
+}
+
+// ======================= MAUVAIS PAYEURS =======================
+function openShame() {
+  openWin('Mauvais payeurs', async body => {
+    body.innerHTML = '<p class="muted center pad">Chargement…</p>';
+    try { await sb.rpc('apply_sanctions'); } catch { }
+    await loadPlayers();
+    const { data } = await sb.from('debts').select('*').eq('status', 'open').lt('due_at', new Date().toISOString()).order('due_at');
+    const late = data || [];
+    const banned = Object.values(players).filter(p => p.is_banned && ['impayé', 'triche'].includes(p.banned_reason));
+    const days = d => Math.floor((Date.now() - new Date(d)) / 864e5);
+    const owed = uid => late.filter(x => x.debtor === uid);
+    body.innerHTML = `
+      <div class="info">Liste visible uniquement par les membres de SnapBook. Règle tes dettes à temps pour ne jamais y apparaître.</div>
+      <h3 class="sec">🚫 Exclus définitivement (${banned.length})</h3>
+      ${banned.map(p => {
+        const ds = owed(p.id), total = ds.reduce((s, x) => s + x.amount, 0);
+        return `<div class="shame">
+          <div class="shame-band">${p.banned_reason === 'triche' ? '🚫 TRICHEUR · EXCLU' : '🚫 MAUVAIS PAYEUR · EXCLU'}</div>
+          <div class="shame-body">${av(p.username, 'xl')}
+            <div><b class="shame-name">${esc(p.username)}</b>
+              ${p.banned_reason === 'triche' ? '<p>A déclaré de faux scores 2 fois</p>' : `<p>Doit <b class="red">${total || '?'} €</b>${ds.length ? ' à ' + esc([...new Set(ds.map(x => pname(x.creditor)))].join(', ')) : ''}</p>`}
+              <p class="muted small">Exclu le ${p.banned_at ? new Date(p.banned_at).toLocaleDateString('fr-FR') : '?'}${ds[0] ? ' · ' + days(ds[0].due_at) + ' jours de retard' : ''}${p.invited_by ? ' · invité par ' + esc(pname(p.invited_by)) : ''}</p></div></div></div>`;
+      }).join('') || '<p class="muted small">Aucun exclu. 👏</p>'}
+      <h3 class="sec">⏳ En retard, bientôt exclus</h3>
+      ${late.filter(x => !players[x.debtor]?.is_banned).map(x => `<div class="card pad"><div class="d-top">${av(pname(x.debtor))}<div><b>${esc(pname(x.debtor))} doit ${x.amount} à ${esc(pname(x.creditor))}</b>
+        <small class="red">${days(x.due_at)} jour${days(x.due_at) > 1 ? 's' : ''} de retard · ${x.is_credit ? 'crédit non remboursé : exclusion imminente' : 'exclusion dans ' + Math.max(0, 15 - days(x.due_at)) + ' j'}</small></div></div></div>`).join('') || '<p class="muted small">Personne en retard ✅</p>'}`;
+  });
+}
+
+// ======================= FENÊTRES =======================
+function openWin(title, render, key) {
+  const w = document.createElement('div'); w.className = 'win';
+  w.innerHTML = `<div class="win-head"><button class="w-back">‹</button><b>${esc(title)}</b><button class="w-home">🏠</button></div><div class="win-body"></div>`;
+  document.body.appendChild(w);
+  requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('open')));
+  const win = { el: w, body: w.querySelector('.win-body'), onClose: null, key };
+  windows.push(win);
+  w.querySelector('.w-back').onclick = () => closeWin(win);
+  w.querySelector('.w-home').onclick = () => closeAll();
+  render(win.body, win);
+  return win;
+}
+function closeWin(win) {
+  if (!windows.includes(win)) return;
+  try { win.onClose && win.onClose(); } catch (e) { console.error(e); }
+  windows = windows.filter(x => x !== win);
+  win.el.classList.remove('open'); setTimeout(() => win.el.remove(), 300);
+  refreshDashboard();
+}
+function closeAll() { [...windows].reverse().forEach(closeWin); }
+function listen(win, fn) { listeners.add(fn); const prev = win.onClose; win.onClose = () => { listeners.delete(fn); prev && prev(); }; }
+
+// ======================= DÉMARRAGE =======================
+function show(id) { for (const x of ['loading', 'auth', 'setup', 'app']) $('#' + x).classList.toggle('hidden', x !== id); }
+
+function init() {
+  if (!cfg.url || !cfg.key || !window.supabase) {
+    $('#loading').innerHTML = '<p>⚠️ Configuration manquante.<br><br>Ajoute <b>SUPABASE_URL</b> et <b>SUPABASE_ANON_KEY</b> dans les variables Railway.</p>';
+    return;
+  }
+  sb = window.supabase.createClient(cfg.url, cfg.key);
+  setTimeout(loadPublicReviews, 0);
+  setTimeout(checkAd, 0);
+  sb.auth.onAuthStateChange((event, session) => {
+    if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(event)) setTimeout(() => onSession(session), 0);
+  });
+}
+
+async function onSession(session) {
+  if (!session) {
+    me = null; closeAll(); stopRealtime();
+    let g = false; try { g = localStorage.getItem('snap_guest') === '1'; } catch { }
+    if (g) enterGuest(); else show('auth');
+    return;
+  }
+  guest = false; try { localStorage.removeItem('snap_guest'); } catch { }
+  $('#top-accounts').textContent = '💰 Comptes';
+  if (me && me.id === session.user.id && me.profile) return;
+  if (booting) return;
+  booting = true;
+  try {
+    me = { id: session.user.id, email: session.user.email, profile: null };
+    const { data, error } = await sb.from('profiles').select('*').eq('id', me.id).maybeSingle();
+    if (error) toast('⚠️ ' + error.message);
+    if (!data) { show('setup'); return; }
+    if (data.is_banned) { toast("Ton compte a été exclu par l'admin", 5000); await sb.auth.signOut(); return; }
+    me.profile = data;
+    await loadPlayers(); await loadUnread();
+    show('app'); startRealtime(); renderDashboard();
+    if (!me.profile.rules_accepted_at) setTimeout(() => openRules(true), 400);
+    syncPush();
+    const refreshFoot = async () => { await loadFoot(true); const slot = $('.foot-slot'); if (slot) slot.innerHTML = footStripHTML(footData); };
+    refreshFoot(); if (!window._footTimer) window._footTimer = setInterval(refreshFoot, 60000);
+  } finally { booting = false; }
+}
+
+async function loadPlayers() {
+  const { data } = await sb.from('profiles').select('*');
+  players = {}; byName = {}; (data || []).forEach(p => { players[p.id] = p; byName[p.username.toLowerCase()] = p; });
+  if (me && players[me.id]) me.profile = players[me.id];
+}
+
+// Connexion / inscription
+$('#login-btn').onclick = async () => {
+  const email = $('#email').value.trim(), password = $('#password').value;
+  if (!email || !password) return toast('Remplis ton email et ton mot de passe');
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) toast(error.message === 'Invalid login credentials' ? 'Email ou mot de passe incorrect' : '⚠️ ' + error.message);
+};
+$('#guest-btn').onclick = () => enterGuest();
+$('#signup-btn').onclick = async () => {
+  const email = $('#email').value.trim(), password = $('#password').value;
+  if (!email || password.length < 6) return toast('Email + mot de passe de 6 caractères minimum');
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if (error) return toast('⚠️ ' + error.message);
+  if (!data.session) toast('Compte créé ! Confirme ton email puis connecte-toi.', 6000);
+};
+$('#su-btn').onclick = async e => {
+  const btn = e.target;
+  if (!$('#su-first').value.trim() || !$('#su-last').value.trim()) return toast('Prénom et nom obligatoires');
+  if (!$('#su-psn').value.trim()) return toast('ID PSN obligatoire');
+  if (!$('#su-twitch').value.trim()) return toast('Pseudo Twitch obligatoire');
+  if (!signupFiles.avatar) return toast('🖼️ Ajoute ta photo de profil');
+  if (!signupFiles.selfie) return toast('🤳 Ajoute ta photo de sécurité');
+  if (!$('#su-rules').checked) return toast('📜 Tu dois accepter le règlement');
+  btn.disabled = true; btn.textContent = 'Inscription…';
+  try {
+    const avatar = await uploadPhoto('avatars', signupFiles.avatar, 'avatar', 600);
+    const selfie = await uploadPhoto('security', signupFiles.selfie, 'selfie', 1200);
+    await rpc('create_profile', {
+      p_code: $('#su-code').value, p_first: $('#su-first').value, p_last: $('#su-last').value,
+      p_psn: $('#su-psn').value, p_twitch: $('#su-twitch').value, p_avatar: avatar, p_selfie: selfie, p_rules: true
+    });
+    me = null; const { data: { session } } = await sb.auth.getSession(); await onSession(session);
+    toast('Bienvenue sur SnapBook ⚽');
+  } catch (err) { if (err?.message && !err.code) toast('⚠️ ' + err.message); }
+  btn.disabled = false; btn.textContent = "C'est parti ⚽";
+};
+$('#su-out').onclick = () => sb.auth.signOut();
+const signupFiles = {};
+for (const k of ['avatar', 'selfie']) {
+  $('#su-' + k).onchange = e => {
+    const f = e.target.files[0]; signupFiles[k] = f || null;
+    const lab = e.target.parentElement, img = lab.querySelector('img');
+    if (f) { img.src = URL.createObjectURL(f); img.classList.remove('hidden'); lab.classList.add('done'); }
+  };
+}
+async function uploadPhoto(bucket, file, name, max = 800) {
+  const blob = await compress(file, max, 0.82);
+  const path = `${me.id}/${name}-${Date.now()}.jpg`;
+  const { error } = await sb.storage.from(bucket).upload(path, blob, { contentType: 'image/jpeg' });
+  if (error) throw error;
+  return path;
+}
+const avatarUrl = path => `${cfg.url}/storage/v1/object/public/avatars/${path}`;
+$('#home').onclick = () => closeAll();
+$('#top-accounts').onclick = () => guest ? leaveGuest() : openAccounts();
+
+// ======================= INSTALLATION SUR L'ÉCRAN D'ACCUEIL =======================
+let installEvt = null;
+const UA = navigator.userAgent;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(UA);
+const inAppBrowser = /Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance|Snapchat|Twitter|Line\//i.test(UA);
+function renderInstall() {
+  document.querySelectorAll('.install').forEach(box => {
+    if (isStandalone()) { box.classList.add('hidden'); return; }
+    let html = '<b>📲 Installe SnapBook sur ton téléphone</b>';
+    if (inAppBrowser) html += `<span>Tu es dans le navigateur d'une appli (TikTok, Instagram…). Touche <b>•••</b> en haut, puis <b>« Ouvrir dans ${isIOS ? 'Safari' : 'le navigateur'} »</b>.</span>`;
+    else if (installEvt) html += '<span>Un seul clic et SnapBook est sur ton écran d\'accueil.</span><button class="btn inst-btn">📲 Installer SnapBook</button>';
+    else if (isIOS) html += '<span>1. En bas de Safari, touche <b>•••</b> puis <b>Partager ⬆️</b> (ou directement <b>⬆️</b> selon ton iPhone).<br>2. Choisis <b>« Sur l\'écran d\'accueil »</b>.<br>3. Touche <b>Ajouter</b>. C\'est tout !</span>';
+    else if (isAndroid) html += '<span>Touche le menu <b>⋮</b> de Chrome, puis <b>« Ajouter à l\'écran d\'accueil »</b> ou <b>« Installer l\'application »</b>.</span>';
+    else { box.classList.add('hidden'); return; }
+    box.innerHTML = html; box.classList.remove('hidden');
+    const b = box.querySelector('.inst-btn');
+    if (b) b.onclick = async () => { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r.outcome === 'accepted') toast('✅ SnapBook est installé !'); renderInstall(); };
+  });
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
+renderInstall();
+
+// ======================= PUB (avant « Où regarder ? ») =======================
+// Pour changer la pub : remplace le fichier public/pub.mp4 (ou pub.jpg avec AD_FILE=pub.jpg dans Railway).
+let adReady = null;
+async function checkAd() {
+  if (!cfg.adFile) { adReady = false; return; }
+  try { const r = await fetch('/' + cfg.adFile, { method: 'HEAD' }); adReady = r.ok && !(r.headers.get('content-type') || '').includes('text/html'); } catch { adReady = false; }
+}
+function showAd(next) {
+  if (!adReady) { window.open(next, '_blank', 'noopener'); return; }
+  const isVideo = /\.(mp4|mov|webm)$/i.test(cfg.adFile);
+  const ov = document.createElement('div'); ov.className = 'ad-ov';
+  ov.innerHTML = `<div class="ad-box">
+      <button class="ad-close" aria-label="Fermer">✕</button>
+      <span class="ad-tag">Publicité</span>
+      ${isVideo ? `<video src="/${esc(cfg.adFile)}" autoplay playsinline muted loop></video><button class="ad-sound">🔇</button>` : `<img src="/${esc(cfg.adFile)}" alt="Publicité">`}
+      ${cfg.adLink ? `<a class="btn ad-cta" href="${esc(cfg.adLink)}" target="_blank" rel="noopener">En savoir plus</a>` : ''}
+      <a class="btn ghost ad-skip disabled" href="${esc(next)}" target="_blank" rel="noopener">Passer dans 5</a>
+    </div>`;
+  document.body.appendChild(ov);
+  const v = $('video', ov), skip = $('.ad-skip', ov), snd = $('.ad-sound', ov);
+  if (v) { v.muted = false; v.play().catch(() => { v.muted = true; v.play().catch(() => { }); if (snd) snd.textContent = '🔇'; }); if (snd) { snd.textContent = v.muted ? '🔇' : '🔊'; snd.onclick = () => { v.muted = !v.muted; snd.textContent = v.muted ? '🔇' : '🔊'; }; } }
+  let n = 5;
+  const t = setInterval(() => { n--; if (n > 0) skip.textContent = `Passer dans ${n}`; else { clearInterval(t); skip.textContent = '📺 Voir où regarder ›'; skip.classList.remove('disabled'); } }, 1000);
+  const close = () => { clearInterval(t); if (v) v.pause(); ov.remove(); };
+  $('.ad-close', ov).onclick = close;
+  skip.onclick = e => { if (skip.classList.contains('disabled')) { e.preventDefault(); return; } close(); };
+  const cta = $('.ad-cta', ov); if (cta) cta.onclick = () => close();
+  ov.onclick = e => { if (e.target === ov) close(); };
+}
+
+// ======================= AVIS PUBLICS =======================
+let publicReviews = null;
+function reviewsHTML(list) {
+  if (!list || !list.length) return '';
+  return `<h3 class="sec">⭐ Ce que les membres en disent</h3><div class="rev-strip">${list.map(r => `<div class="rev">
+    <div class="rev-top">${r.avatar_path ? `<span class="av"><img src="${esc(avatarUrl(r.avatar_path))}" alt=""></span>` : ''}<b>${esc(r.username)}</b></div>
+    ${r.rating ? `<div class="rev-stars">${'⭐'.repeat(r.rating)}</div>` : ''}
+    <p>« ${esc(r.message.length > 220 ? r.message.slice(0, 220) + '…' : r.message)} »</p></div>`).join('')}</div>`;
+}
+async function loadPublicReviews() {
+  try { if (!publicReviews) { const { data } = await sb.rpc('get_public_reviews'); publicReviews = data || []; } } catch { publicReviews = []; }
+  document.querySelectorAll('.pub-reviews').forEach(b => b.innerHTML = reviewsHTML(publicReviews));
+}
+
+// ======================= MODE VISITEUR =======================
+function startFootTimer() {
+  const refreshFoot = async () => { await loadFoot(true); const slot = $('.foot-slot'); if (slot) slot.innerHTML = footStripHTML(footData); };
+  refreshFoot(); if (!window._footTimer) window._footTimer = setInterval(refreshFoot, 60000);
+}
+function enterGuest() {
+  guest = true; try { localStorage.setItem('snap_guest', '1'); } catch { }
+  $('#top-accounts').textContent = '🔑 Connexion';
+  show('app'); renderGuest(); renderInstall(); startFootTimer();
+}
+function leaveGuest() {
+  guest = false; try { localStorage.removeItem('snap_guest'); } catch { }
+  closeAll(); show('auth');
+}
+function needAccount() { toast('🔒 Crée un compte ou connecte-toi pour accéder à ça', 3500); }
+function renderGuest() {
+  const lock = (key, ic, title) => tile(key, ic, title, '🔒 Réservé aux membres', 'locked');
+  $('#dash').innerHTML = `
+    <section class="hero"><div><small class="muted">Bienvenue 👋</small><h1>Visiteur</h1></div></section>
+    <div class="install hidden"></div>
+    <button class="alert click" data-open="login">🔑 <b>Tu es en mode visiteur.</b> Pour lancer des duels, connecte-toi ou crée ton compte avec un code d'invitation. Touche ici.</button>
+    <div class="foot-slot">${footStripHTML(footData)}</div>
+    <div class="tiles">
+      ${tile('foot', '📺', 'Foot en direct', 'Tous les matchs et scores', 'main')}
+      ${tile('rules', '📜', 'Règlement', 'Comment ça marche')}
+      ${tile('perks', '👑', 'Premium', 'Les avantages')}
+      ${lock('game', '🎮', 'Game')}
+      ${lock('ranking', '🏆', 'Classement')}
+      ${lock('register', '👥', 'Invitation')}
+      ${lock('accounts', '💰', 'Comptes')}
+    </div>
+    <div class="pub-reviews"></div>`;
+  loadPublicReviews();
+}
+function openPerks() {
+  openWin('Premium', body => {
+    body.innerHTML = `<div class="prem-card"><h2>👑 SnapBook Premium</h2><ul>
+      <li>👑 <b>Badge et cadre doré</b> sur ton profil</li>
+      <li>📊 <b>Statistiques avancées</b> : séries de victoires, forme du moment, victime préférée et bête noire</li>
+      <li>🎟️ <b>10 codes d'invitation</b> au lieu de 5</li></ul>
+      <p class="muted small">Disponible pour les membres : ${esc(cfg.premiumPrice || '')}</p></div>`;
+  });
+}
+
+// ======================= TEMPS RÉEL =======================
+function startRealtime() {
+  if (channel) return;
+  channel = sb.channel('snapbook-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'duels' }, p => onDuel(p.new))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'duel_events' }, p => emit('event', p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'debts' }, p => { emit('debt', p.new); refreshDashboard(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => { await loadPlayers(); refreshDashboard(); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => onMessage(p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, p => emit('tournament', p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_players' }, p => emit('tournament', p.new))
+    .subscribe();
+}
+function stopRealtime() { if (channel) { sb.removeChannel(channel); channel = null; } }
+function emit(type, row) { listeners.forEach(fn => { try { fn(type, row); } catch (e) { console.error(e); } }); }
+
+function onDuel(d) {
+  if (!d || !d.id || !me) return;
+  const prev = lastStatus[d.id]; lastStatus[d.id] = d.status;
+  const mine = d.player_a === me.id || d.player_b === me.id;
+  if (mine && prev !== d.status) {
+    if (d.status === 'pending' && d.player_b === me.id) toast(d.tournament_id ? `🏆 Ton match de tournoi contre ${pname(d.player_a)} est prêt !` : `⚔️ ${pname(d.player_a)} te défie ! Mise : ${d.stake}`, 5000);
+    if (d.status === 'declined' && d.player_a === me.id) toast(`❌ ${pname(d.player_b)} a refusé ton défi`);
+    if (d.status === 'live' && prev !== 'dispute') openLive(d.id);
+    if (d.status === 'dispute') toast("⚖️ Scores différents : l'admin va décider", 5000);
+    if (d.status === 'finished') {
+      const opp = d.player_a === me.id ? d.player_b : d.player_a;
+      if (d.tournament_id) toast(d.winner === me.id ? `🏆 Victoire contre ${pname(opp)} ! Tu passes au tour suivant` : `😤 Éliminé par ${pname(opp)}`, 6000);
+      else toast(!d.winner ? '🤝 Match nul, personne ne paie' : d.winner === me.id ? `🏆 Victoire ! ${pname(opp)} te doit ${d.stake}` : `😤 Défaite… tu dois ${d.stake} à ${pname(opp)} sous 48 h`, 6000);
+    }
+  }
+  emit('duel', d); refreshDashboard();
+}
+
+// ======================= TABLEAU DE BORD =======================
+const refreshDashboard = debounce(() => renderDashboard(), 150);
+function tile(key, ic, title, sub, cls = '') { return `<button class="tile ${cls}" data-open="${key}"><span class="ic">${ic}</span><b>${title}</b><small>${sub}</small></button>`; }
+
+let lastSanction = 0;
+async function renderDashboard() {
+  if (!me?.profile) return;
+  if (Date.now() - lastSanction > 60000) { lastSanction = Date.now(); try { const { data } = await sb.rpc('apply_sanctions'); if (data > 0) await loadPlayers(); } catch { } try { await sb.rpc('auto_validate'); } catch { } }
+  const filleuls = Object.values(players).filter(p => p.invited_by === me.id).map(p => p.id);
+  const [dr, br, tr, fr] = await Promise.all([
+    sb.from('duels').select('*').in('status', ['pending', 'live', 'dispute']).order('created_at', { ascending: false }),
+    sb.from('debts').select('*').in('status', ['open', 'declared']).or(`debtor.eq.${me.id},creditor.eq.${me.id}`),
+    getTrust(me.id),
+    filleuls.length ? sb.from('debts').select('*').eq('status', 'open').lt('due_at', new Date().toISOString()).in('debtor', filleuls) : Promise.resolve({ data: [] })
+  ]);
+  try { await loadUnread(); } catch { }
+  const myTrust = tr, lateFilleuls = fr.data || [];
+  const myElo = (await getElo()).find(r => r.user_id === me.id);
+  const duels = dr.data || [], debts = br.data || [];
+  duels.forEach(d => lastStatus[d.id] = d.status);
+  const iOwe = debts.filter(x => x.debtor === me.id).reduce((s, x) => s + x.amount, 0);
+  const owedMe = debts.filter(x => x.creditor === me.id).reduce((s, x) => s + x.amount, 0);
+  const blocked = debts.some(x => x.debtor === me.id && x.status === 'open');
+  const late = debts.some(x => x.debtor === me.id && isLate(x));
+  const received = duels.filter(d => d.status === 'pending' && d.player_b === me.id);
+  const sent = duels.filter(d => d.status === 'pending' && d.player_a === me.id);
+  const myLive = duels.find(d => d.status !== 'pending' && (d.player_a === me.id || d.player_b === me.id));
+  const live = duels.filter(d => d.status !== 'pending');
+
+  $('#dash').innerHTML = `
+    <section class="hero"><div><small class="muted">Salut 👋</small><h1>${me.profile.is_premium ? '👑 ' : ''}${esc(me.profile.username)}</h1>${trustBadge(myTrust)}${myElo ? '<br>' + eloBadge(myElo.elo, myElo.played) : ''}</div>${av(me.profile.username, 'lg')}</section>
+    ${!hasPay(me.profile) ? '<button class="alert click" data-open="settings">💳 <b>Ajoute ton IBAN ou accepte les espèces</b> dans Paramètres pour pouvoir jouer. Touche ici.</button>' : ''}
+    ${debts.filter(x => x.debtor === me.id && x.status === 'open').map(x => `<button class="alert click" data-open="accounts">${isLate(x) ? '🚨' : x.is_credit ? '💎' : '⏰'} Tu dois <b>${x.amount}</b> à ${esc(pname(x.creditor))} · ${isLate(x) ? `<b>EN RETARD de ${Math.floor((Date.now() - new Date(x.due_at)) / 864e5)} j</b> · exclusion à 15 j` : x.is_credit ? `crédit jusqu'au <b>${new Date(x.due_at).toLocaleDateString('fr-FR')}</b> · date dépassée = exclusion` : 'il te reste <b>' + hoursLeft(x.due_at) + ' h</b>'}. Touche pour payer.</button>`).join('')}
+    ${lateFilleuls.map(x => `<div class="alert">👥 Ton invité <b>${esc(pname(x.debtor))}</b> doit ${x.amount} à ${esc(pname(x.creditor))} et il est en retard. Tant qu'il n'a pas payé, tu ne peux plus inviter personne.</div>`).join('')}
+    <div class="money">
+      <button class="m-card ${iOwe ? 'neg' : ''}" data-open="accounts"><small>Tu dois</small><b>${iOwe}</b></button>
+      <button class="m-card ${owedMe ? 'pos' : ''}" data-open="accounts"><small>On te doit</small><b>${owedMe}</b></button>
+    </div>
+    ${late ? '<div class="alert">⚠️ Tu as une dette <b>en retard</b> : tout le groupe le voit sur ton profil. Après 7 jours, ton compte est suspendu.</div>' : blocked ? '<div class="alert">💸 Règle ta dette pour pouvoir rejouer.</div>' : ''}
+    ${myLive ? `<button class="resume" data-live="${myLive.id}">🔴 Mon match vs ${esc(pname(myLive.player_a === me.id ? myLive.player_b : myLive.player_a))}<span>Reprendre ›</span></button>` : ''}
+    ${received.map(d => d.tournament_id
+      ? `<div class="challenge"><div>${av(pname(d.player_a))}<div><b>🏆 Match de tournoi contre ${esc(pname(d.player_a))}</b><small>${esc(d.console)} · ${esc(d.game)} · touche « Je suis prêt » quand vous êtes tous les deux en ligne</small></div></div><div class="ch-btns"><button class="btn sm" data-accept="${d.id}">✅ Je suis prêt</button><button class="btn sm ghost" data-tourn="${d.tournament_id}">Voir le tableau</button></div></div>`
+      : `<div class="challenge"><div>${av(pname(d.player_a))}<div><b>${esc(pname(d.player_a))} te défie ! ⚔️</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm" data-accept="${d.id}">✅ Accepter</button><button class="btn sm ghost" data-decline="${d.id}">Refuser</button></div></div>`).join('')}
+    ${sent.map(d => d.tournament_id
+      ? `<div class="challenge" style="border-color:var(--line)"><div>${av(pname(d.player_b))}<div><b>🏆 Tournoi : en attente que ${esc(pname(d.player_b))} soit prêt…</b><small>${esc(d.console)} · ${esc(d.game)} · écris-lui dans Messages</small></div></div><div class="ch-btns"><button class="btn sm ghost" data-tourn="${d.tournament_id}">Voir le tableau</button></div></div>`
+      : `<div class="challenge" style="border-color:var(--line)"><div>${av(pname(d.player_b))}<div><b>En attente de ${esc(pname(d.player_b))}…</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm ghost" data-cancel="${d.id}">Annuler le défi</button></div></div>`).join('')}
+    ${pushBanner()}
+    <nav class="pg-tabs">${PAGES.map((pg, i) => `<button data-pg="${i}" class="${i === dashPage ? 'on' : ''}"><span>${pg[0]}</span>${pg[1]}${pg[2] === 'social' && unreadTotal() ? `<i class="dot-n">${unreadTotal()}</i>` : ''}</button>`).join('')}<span class="pg-ind"></span></nav>
+    <div class="pager ${dashAnimated ? '' : 'anim'}">
+      <section class="page">
+        ${tile('game', '🎮', 'Game', 'Choisis un joueur et lance un duel', 'hero-tile')}
+        <div class="tiles">
+          ${tile('tournois', '🏆', 'Tournois', '4 ou 8 joueurs')}
+          ${tile('lives', '🟣', 'Lives Twitch', 'Membres en direct')}
+        </div>
+        <h3 class="sec">🔴 Matchs en cours</h3>
+        ${live.length ? live.map(duelRow).join('') : '<p class="muted center empty">Aucun match en cours pour l\'instant</p>'}
+      </section>
+      <section class="page">
+        ${tile('messages', '💬', unreadTotal() ? `Messages <span class="unread">${unreadTotal()}</span>` : 'Messages', unreadTotal() ? 'Tu as des messages non lus' : 'Discute avec les membres', 'hero-tile violet')}
+        <div class="tiles">
+          ${tile('ranking', '📈', 'Classement', 'Saison · ELO')}
+          ${tile('register', '👥', 'Invitation', 'Inviter des amis')}
+          ${tile('avis', '⭐', 'Ton avis', 'Améliore SnapBook')}
+          ${tile('shame', '🚫', 'Mauvais payeurs', 'Exclus et retards')}
+        </div>
+      </section>
+      <section class="page">
+        <div class="foot-slot">${footStripHTML(footData)}</div>
+        ${tile('foot', '📺', 'Foot en direct', 'Tous les matchs, scores et classements', 'hero-tile blue')}
+      </section>
+      <section class="page">
+        ${tile('premium', '👑', me.profile.is_premium ? 'Premium actif' : 'Passer Premium', me.profile.is_premium ? 'Merci pour ton soutien !' : 'Badge doré, stats avancées…', 'hero-tile prem')}
+        <div class="tiles">
+          ${tile('accounts', '💰', 'Comptes', 'Qui doit quoi')}
+          ${tile('settings', '⚙️', 'Paramètres', 'Mon compte')}
+          ${me.profile.is_admin ? tile('admin', '🛠️', 'Admin', 'Matchs, litiges') : ''}
+        </div>
+      </section>
+    </div>
+    <p class="muted small center swipe-hint">👆 Fais glisser vers la gauche ou la droite</p>`;
+  setupPager(); dashAnimated = true;
+}
+
+// ======================= PAGES QUI DÉFILENT =======================
+const PAGES = [['🎮', 'Jouer', 'play'], ['💬', 'Social', 'social'], ['⚽', 'Foot', 'foot'], ['👤', 'Moi', 'me']];
+let dashPage = 0, dashAnimated = false;
+function setupPager() {
+  const pager = $('.pager'), tabs = $('.pg-tabs'); if (!pager || !tabs) return;
+  const ind = $('.pg-ind', tabs), btns = [...tabs.querySelectorAll('[data-pg]')];
+  const moveInd = i => { const b = btns[i]; if (!b) return; ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; btns.forEach((x, j) => x.classList.toggle('on', j === i)); };
+  requestAnimationFrame(() => { pager.scrollLeft = dashPage * pager.clientWidth; moveInd(dashPage); });
+  let t;
+  pager.onscroll = () => {
+    const i = Math.round(pager.scrollLeft / pager.clientWidth);
+    if (i !== dashPage) { dashPage = i; moveInd(i); try { navigator.vibrate && navigator.vibrate(8); } catch { } }
+    clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem('snap_page', String(dashPage)); } catch { } }, 300);
+  };
+  tabs.onclick = e => { const b = e.target.closest('[data-pg]'); if (!b) return; const i = Number(b.dataset.pg); pager.scrollTo({ left: i * pager.clientWidth, behavior: 'smooth' }); dashPage = i; moveInd(i); };
+}
+try { dashPage = Math.min(3, Number(localStorage.getItem('snap_page') || 0)); } catch { }
+window.addEventListener('resize', () => { const p = $('.pager'); if (p) p.scrollLeft = dashPage * p.clientWidth; });
+
+// Effet « vague » quand on appuie sur une case ou un bouton
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.tile, .btn, .m-card, .rk-row, .p-row, .fs-card');
+  if (!el) return;
+  const r = el.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+  const w = document.createElement('span'); w.className = 'ripple';
+  w.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  el.style.overflow = 'hidden';
+  el.appendChild(w); setTimeout(() => w.remove(), 650);
+}, { passive: true });
+
+const OPEN = { tournois: openTournaments, avis: openFeedback, messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
+$('#dash').addEventListener('click', async e => {
+  const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel],[data-tourn]');
+  if (!t) return;
+  if (guest) {
+    const k = t.dataset.open;
+    if (k === 'foot') return openFoot();
+    if (k === 'rules') return openRules(false);
+    if (k === 'perks') return openPerks();
+    if (k === 'login') return leaveGuest();
+    return needAccount();
+  }
+  if (t.dataset.open === 'push-on') { t.disabled = true; await enablePush(); t.disabled = false; return refreshDashboard(); }
+  if (t.dataset.open === 'push-later') { try { localStorage.setItem('snap_push_later', String(Date.now())); } catch { } return refreshDashboard(); }
+  if (t.dataset.open) return OPEN[t.dataset.open]();
+  if (t.dataset.live) return openLive(Number(t.dataset.live));
+  if (t.dataset.tourn) return openTournament(Number(t.dataset.tourn));
+  t.disabled = true;
+  try {
+    if (t.dataset.accept) { await rpc('respond_duel', { p_duel: Number(t.dataset.accept), p_accept: true }); notify('duel', Number(t.dataset.accept)); openLive(Number(t.dataset.accept)); }
+    else if (t.dataset.decline) await rpc('respond_duel', { p_duel: Number(t.dataset.decline), p_accept: false });
+    else if (t.dataset.cancel) await rpc('cancel_duel', { p_duel: Number(t.dataset.cancel) });
+  } catch { }
+  t.disabled = false; refreshDashboard();
+});
+
+// ======================= FOOT EN DIRECT =======================
+const FOOT_LIVE = ['IN_PLAY', 'PAUSED', 'LIVE'];
+const FOOT_LABEL = { PAUSED: 'MT', FINISHED: 'Terminé', POSTPONED: 'Reporté', CANCELLED: 'Annulé', SUSPENDED: 'Suspendu' };
+let footData = null, footAt = 0;
+async function loadFoot(force) {
+  if (!force && footData && Date.now() - footAt < 55000) return footData;
+  try { const r = await fetch('/api/foot'); footData = await r.json(); footAt = Date.now(); } catch { }
+  return footData;
+}
+const hhmm = d => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function footTime(m) {
+  if (FOOT_LIVE.includes(m.status)) return m.status === 'PAUSED' ? 'MT' : (m.minute ? m.minute + "'" : '🔴 Live');
+  return FOOT_LABEL[m.status] || hhmm(m.date);
+}
+const crest = u => u ? `<img class="crest" src="${esc(u)}" alt="" loading="lazy">` : '';
+const sc = v => v == null ? '-' : v;
+function footSort(list) {
+  const rank = m => FOOT_LIVE.includes(m.status) ? 0 : (m.status === 'FINISHED' ? 2 : 1);
+  return list.slice().sort((a, b) => rank(a) - rank(b) || new Date(a.date) - new Date(b.date));
+}
+function footStripHTML(data) {
+  if (!data?.enabled || !data.matches?.length) return '';
+  const today = new Date().toDateString();
+  const list = footSort(data.matches.filter(m => FOOT_LIVE.includes(m.status) || new Date(m.date).toDateString() === today)).slice(0, 10);
+  if (!list.length) return '';
+  const nLive = data.matches.filter(m => FOOT_LIVE.includes(m.status)).length;
+  return `<h3 class="sec">⚽ Foot ${nLive ? `<span class="live-dot">· ${nLive} en direct</span>` : "aujourd'hui"}</h3>
+    <div class="foot-strip">${list.map(m => `<button class="fs-card" data-open="foot">
+      <div class="fs-top"><span>${esc(m.competition)}</span><span class="${FOOT_LIVE.includes(m.status) ? 'live-dot' : ''}">${esc(footTime(m))}</span></div>
+      <div class="fs-row"><span>${crest(m.homeCrest)}${esc(m.home)}</span><b>${sc(m.scoreHome)}</b></div>
+      <div class="fs-row"><span>${crest(m.awayCrest)}${esc(m.away)}</span><b>${sc(m.scoreAway)}</b></div></button>`).join('')}</div>`;
+}
+function openFoot() {
+  if (windows.some(w => w.key === 'foot')) return;
+  let tab = 'live';
+  openWin('Foot en direct', (body, win) => {
+    const LEAGUES = [['FL1', 'Ligue 1'], ['PL', 'Premier League'], ['PD', 'Liga'], ['SA', 'Serie A'], ['BL1', 'Bundesliga'], ['CL', 'Ligue des champions'], ['DED', 'Eredivisie'], ['PPL', 'Portugal']];
+    let league = 'FL1';
+    const tabsHTML = () => `<div class="tabs">
+          <button data-t="live" class="${tab === 'live' ? 'on' : ''}">🔴 Direct</button>
+          <button data-t="today" class="${tab === 'today' ? 'on' : ''}">Aujourd'hui</button>
+          <button data-t="next" class="${tab === 'next' ? 'on' : ''}">Demain</button>
+          <button data-t="table" class="${tab === 'table' ? 'on' : ''}">🏆</button></div>`;
+    const drawTable = async () => {
+      body.innerHTML = tabsHTML() + `<div class="chips small">${LEAGUES.map(([c, n]) => `<button class="chip ${c === league ? 'on' : ''}" data-l="${c}">${n}</button>`).join('')}</div><div class="st-box"><p class="muted center pad">Chargement du classement…</p></div>`;
+      let d; try { d = await (await fetch('/api/standings?c=' + league)).json(); } catch { d = { error: 'Connexion impossible', table: [] }; }
+      const box = $('.st-box', body); if (!box || tab !== 'table') return;
+      if (d.enabled === false) { box.innerHTML = '<p class="muted center pad">Ajoute la variable FOOTBALL_DATA_KEY dans Railway.</p>'; return; }
+      if (!d.table?.length) { box.innerHTML = `<p class="muted center pad">${d.error ? '⚠️ ' + esc(d.error) : 'Classement indisponible'}</p>`; return; }
+      box.innerHTML = `<div class="card pad"><table class="st-table"><tr><th>#</th><th>Équipe</th><th>J</th><th>Diff</th><th>Pts</th></tr>
+        ${d.table.map(t => `<tr><td class="pos">${t.position}</td><td class="tm">${crest(t.crest)}${esc(t.team)}</td><td>${t.played}</td><td>${t.gd > 0 ? '+' : ''}${t.gd}</td><td class="pts">${t.points}</td></tr>`).join('')}</table></div>
+        <p class="muted small center">Source football-data.org</p>`;
+    };
+    const draw = async force => {
+      if (tab === 'table') return drawTable();
+      const data = await loadFoot(force);
+      if (!data?.enabled) { body.innerHTML = '<p class="muted center pad">Le direct foot n\'est pas encore activé. Ajoute la variable FOOTBALL_DATA_KEY dans Railway.</p>'; return; }
+      if (data.error && !data.matches.length) { body.innerHTML = `<p class="muted center pad">⚠️ ${esc(data.error)}</p>`; return; }
+      const all = data.matches;
+      const today = new Date().toDateString();
+      const list = footSort(tab === 'live' ? all.filter(m => FOOT_LIVE.includes(m.status))
+        : tab === 'today' ? all.filter(m => new Date(m.date).toDateString() === today)
+        : all.filter(m => new Date(m.date).toDateString() !== today && new Date(m.date) > new Date()));
+      const groups = {};
+      list.forEach(m => { (groups[m.competition] = groups[m.competition] || { emblem: m.emblem, items: [] }).items.push(m); });
+      const nLive = all.filter(m => FOOT_LIVE.includes(m.status)).length;
+      body.innerHTML = `<div class="tabs">
+          <button data-t="live" class="${tab === 'live' ? 'on' : ''}">🔴 Direct (${nLive})</button>
+          <button data-t="today" class="${tab === 'today' ? 'on' : ''}">Aujourd'hui</button>
+          <button data-t="next" class="${tab === 'next' ? 'on' : ''}">Demain</button>
+          <button data-t="table" class="${tab === 'table' ? 'on' : ''}">🏆</button></div>
+        ${Object.keys(groups).length ? Object.entries(groups).map(([c, g]) => `<div class="comp-h">${g.emblem ? `<img src="${esc(g.emblem)}" alt="">` : ''}${esc(c)}</div>
+          ${g.items.map(m => `<div class="fm ${FOOT_LIVE.includes(m.status) ? 'live' : ''}">
+            <div class="fm-time">${esc(footTime(m))}</div>
+            <div class="fm-teams"><div>${crest(m.homeCrest)}${esc(m.home)}</div><div>${crest(m.awayCrest)}${esc(m.away)}</div></div>
+            <div class="fm-score"><div>${sc(m.scoreHome)}</div><div>${sc(m.scoreAway)}</div></div>
+            <div class="fm-links">${m.status === 'FINISHED'
+              ? `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.home + ' ' + m.away + ' résumé')}" target="_blank" rel="noopener">🎬 Résumé</a>`
+              : `<a class="watch-link" href="https://www.google.com/search?q=${encodeURIComponent(m.home + ' ' + m.away + ' diffusion chaîne TV')}" target="_blank" rel="noopener">📺 Où regarder ?</a>`}</div></div>`).join('')}`).join('')
+          : `<p class="muted center empty">${tab === 'live' ? 'Aucun match en direct en ce moment' : 'Aucun match'}</p>`}
+        <p class="muted small center">Mis à jour ${data.updated ? hhmm(data.updated) : ''} · actualisation automatique · source football-data.org</p>`;
+    };
+    body.onclick = e => {
+      const w = e.target.closest('.watch-link'); if (w && adReady !== false) { e.preventDefault(); showAd(w.href); return; }
+      const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; draw(); return; }
+      const l = e.target.closest('[data-l]'); if (l) { league = l.dataset.l; drawTable(); }
+    };
+    const timer = setInterval(() => { if (tab !== 'table') draw(true); }, 60000);
+    win.onClose = () => clearInterval(timer);
+    body.innerHTML = '<p class="muted center pad">Chargement des matchs…</p>'; draw();
+  }, 'foot');
+}
+
+// ======================= GAME : liste des joueurs =======================
+function openGame() {
+  openWin('Game', async body => {
+    body.innerHTML = `<input class="input g-search" placeholder="🔎 Rechercher un joueur…" autocomplete="off" autocapitalize="off"><div class="g-list"><p class="muted center">Chargement…</p></div>`;
+    await loadPlayers();
+    const draw = () => {
+      const t = $('.g-search', body).value.trim().toLowerCase();
+      const list = Object.values(players)
+        .filter(p => p.id !== me.id && !p.is_banned && (!t || p.username.toLowerCase().includes(t)))
+        .sort((a, b) => a.username.localeCompare(b.username));
+      $('.g-list', body).innerHTML = list.length ? list.map(p => playerRow(p)).join('') : '<p class="muted center empty">Aucun joueur trouvé</p>';
+    };
+    $('.g-search', body).oninput = draw; draw();
+    $('.g-list', body).onclick = e => { const r = e.target.closest('[data-user]'); if (r) openDuel(r.dataset.user); };
+  });
+}
+
+// ======================= DUEL : console, jeu, mise =======================
+function openDuel(uid) {
+  const p = players[uid]; if (!p) return;
+  let consoleSel = 'PS5', game = 'FIFA 26', stake = 10, maxStake = 100;
+  openWin('Duel', async (body, win) => {
+    const chips = (group, list, sel) => `<div class="chips" data-group="${group}">${list.map(v => `<button class="chip ${v === sel ? 'on' : ''}" data-v="${v}">${v}</button>`).join('')}</div>`;
+    body.innerHTML = `
+      <div class="vs"><div>${av(me.profile.username, 'lg')}<b>${esc(me.profile.username)}</b></div><div class="vs-txt">VS</div><div>${av(p.username, 'lg')}<b>${esc(p.username)}</b></div></div>
+      <button class="btn ghost sm d-msg">💬 Demander à ${esc(p.username)} sa console et son jeu</button>
+      <p class="lbl">Console</p>${chips('console', CONSOLES, consoleSel)}
+      <p class="lbl">Jeu</p>${chips('game', GAMES, game)}
+      <p class="lbl">Mise</p>
+      <div class="stake"><button class="st-btn" data-d="-10">−</button><div class="st-val"><span class="st-n">${stake}</span><small>min 10 · max 500</small></div><button class="st-btn" data-d="10">+</button></div>
+      <div class="quick">${[10, 20, 50, 100, 200, 500].map(v => `<button data-q="${v}">${v}</button>`).join('')}</div>
+      <p class="muted small center max-info">Calcul de la mise max…</p>
+      <button class="btn big launch" style="margin-top:8px">🚀 Lancer</button>
+      <p class="muted small center">${esc(p.username)} doit accepter le défi. Le perdant paie la mise au gagnant sous 48 h.</p>`;
+    const setStake = v => {
+      if (v > maxStake) toast(`Mise max entre vous : ${maxStake} (niveau de confiance)`);
+      stake = Math.min(maxStake, Math.max(10, v)); $('.st-n', body).textContent = stake;
+    };
+    try { const { data } = await sb.rpc('max_stake_between', { p_a: me.id, p_b: uid }); if (data) maxStake = data; } catch { }
+    $('.max-info', body).innerHTML = `🛡️ Mise max entre vous : <b>${maxStake}</b> (selon vos niveaux de confiance)`;
+    body.querySelectorAll('[data-q]').forEach(b => { if (Number(b.dataset.q) > maxStake) b.style.opacity = .35; });
+    setStake(Math.min(stake, maxStake));
+    $('.d-msg', body).onclick = () => openChat(uid);
+    body.onclick = async e => {
+      const chip = e.target.closest('.chip');
+      if (chip) {
+        chip.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === chip));
+        if (chip.parentElement.dataset.group === 'console') consoleSel = chip.dataset.v; else game = chip.dataset.v;
+        return;
+      }
+      const st = e.target.closest('.st-btn'); if (st) return setStake(stake + Number(st.dataset.d));
+      const q = e.target.closest('[data-q]'); if (q) return setStake(Number(q.dataset.q));
+      const launch = e.target.closest('.launch');
+      if (launch) {
+        launch.disabled = true;
+        try {
+          const duelId = await rpc('create_duel', { p_opponent: uid, p_console: consoleSel, p_game: game, p_stake: stake });
+          notify('duel', duelId);
+          toast(`⚔️ Défi envoyé à ${p.username} ! En attente de sa réponse…`, 4000);
+          closeAll();
+        } catch { launch.disabled = false; }
+      }
+    };
+  });
+}
+
+// ======================= MATCH EN DIRECT =======================
+function openLive(id) {
+  if (windows.some(w => w.key === 'live' + id)) return;
+  openWin('Match en direct', async (body, win) => {
+    body.innerHTML = '<p class="muted center pad">Chargement du match…</p>';
+    const [r1, r2] = await Promise.all([
+      sb.from('duels').select('*').eq('id', id).maybeSingle(),
+      sb.from('duel_events').select('*').eq('duel_id', id).order('created_at')
+    ]);
+    let d = r1.data;
+    if (!d) { body.innerHTML = '<p class="muted center pad">Match introuvable</p>'; return; }
+    const nameA = pname(d.player_a), nameB = pname(d.player_b);
+    const isPlayer = d.player_a === me.id || d.player_b === me.id;
+    const isAdmin = !!me.profile.is_admin;
+    const dots = [0, 1, 2, 3, 4].map(() => '<div class="dot a"></div>').join('') + [0, 1, 2, 3, 4].map(() => '<div class="dot b"></div>').join('');
+    body.innerHTML = `
+      <div class="scoreboard">
+        <div class="sb-team">${av(nameA, 'lg')}<b>${esc(nameA)}</b></div>
+        <div class="sb-mid"><div class="sb-score"><span class="sa">${d.score_a}</span>-<span class="sbb">${d.score_b}</span></div><div class="sb-clock">0'</div><div class="sb-meta">${esc(d.console)} · ${esc(d.game)} · ${d.tournament_id ? '🏆 Tournoi' : 'mise ' + d.stake}</div></div>
+        <div class="sb-team">${av(nameB, 'lg')}<b>${esc(nameB)}</b></div>
+      </div>
+      ${['live', 'dispute'].includes(d.status) ? `<div class="streams">${streamBox(d.player_a)}${streamBox(d.player_b)}</div><p class="check-line muted small center">Vérification des directs Twitch…</p>` : ''}
+      <div class="pitch">
+        <div class="ln half"></div><div class="ln circle"></div><div class="ln box-l"></div><div class="ln box-r"></div><div class="ln goal-l"></div><div class="ln goal-r"></div>
+        ${dots}<div class="ball"></div><div class="flash hidden"></div>
+      </div>
+      <div class="legend"><span><i style="background:#00c2ff"></i>${esc(nameA)}</span><span><i style="background:#ff4d5e"></i>${esc(nameB)}</span></div>
+      <div class="report"></div>
+      <div class="admin-ctl"></div>
+      <h3 class="sec">🎙️ Le match en direct</h3>
+      <div class="events"></div>`;
+
+    // --- Directs Twitch : affichage + vérification automatique ---
+    body.querySelectorAll('.stream .st-head').forEach(h => h.onclick = () => h.parentElement.classList.toggle('big'));
+    async function checkTwitch() {
+      if (!['live', 'dispute'].includes(d.status)) return;
+      const chA = players[d.player_a]?.twitch, chB = players[d.player_b]?.twitch;
+      const line = $('.check-line', body); if (!line) return;
+      try {
+        const r = await fetch('/api/twitch?logins=' + [chA, chB].filter(Boolean).join(','));
+        const j = await r.json();
+        if (!j.enabled) { line.textContent = '📺 Vérifie que les deux joueurs sont bien en direct'; body.querySelectorAll('.st-status').forEach(e => e.textContent = ''); return; }
+        if (j.error) return;
+        body.querySelectorAll('.stream').forEach(el => {
+          const st = j.live[(el.dataset.ch || '').toLowerCase()], sEl = el.querySelector('.st-status');
+          sEl.textContent = !st ? '🔴 Pas en direct' : st.isFifa ? '🟢 En direct' : '⚠️ Pas sur FIFA';
+          sEl.style.color = !st ? 'var(--red)' : st.isFifa ? 'var(--acc)' : 'var(--yel)';
+        });
+        const pb = [[d.player_a, chA], [d.player_b, chB]].filter(([, c]) => !c || !j.live[c.toLowerCase()]?.isFifa).map(([u]) => pname(u));
+        line.innerHTML = pb.length ? `<span class="red">⚠️ Pas en direct sur FIFA : ${esc(pb.join(', '))}</span><br>Lancez la diffusion Twitch depuis la PlayStation.` : '✅ Les deux joueurs sont en direct sur FIFA';
+      } catch { }
+    }
+
+    // --- Simulation visuelle ---
+    const ball = $('.ball', body);
+    const dotsA = [...body.querySelectorAll('.dot.a')], dotsB = [...body.querySelectorAll('.dot.b')];
+    const baseA = [[6, 50], [24, 28], [24, 72], [40, 40], [40, 60]];
+    const baseB = baseA.map(([x, y]) => [100 - x, y]);
+    const rnd = n => (Math.random() - 0.5) * 2 * n;
+    const place = (el, x, y) => { el.style.left = Math.max(2, Math.min(98, x)) + '%'; el.style.top = Math.max(4, Math.min(96, y)) + '%'; };
+    let ballX = 50, ballY = 50, freezeUntil = 0;
+    function animate() {
+      if (d.status !== 'live' || Date.now() < freezeUntil) return;
+      ballX = Math.max(8, Math.min(92, ballX + rnd(28))); ballY = Math.max(10, Math.min(90, ballY + rnd(30)));
+      place(ball, ballX, ballY);
+      dotsA.forEach((el, i) => { const [x, y] = baseA[i]; place(el, x + (ballX - 50) * (i ? 0.35 : 0.08) + rnd(4), y + (ballY - y) * 0.25 + rnd(5)); });
+      dotsB.forEach((el, i) => { const [x, y] = baseB[i]; place(el, x + (ballX - 50) * (i ? 0.35 : 0.08) + rnd(4), y + (ballY - y) * 0.25 + rnd(5)); });
+    }
+    place(ball, 50, 50);
+    dotsA.forEach((el, i) => place(el, ...baseA[i])); dotsB.forEach((el, i) => place(el, ...baseB[i]));
+
+    const minute = () => d.started_at ? Math.floor((Date.now() - new Date(d.started_at)) / 1000 * 90 / MATCH_SECONDS) : 0;
+    function drawClock() {
+      const c = $('.sb-clock', body);
+      if (d.status === 'finished') c.textContent = 'Terminé';
+      else if (d.status === 'cancelled') c.textContent = 'Annulé';
+      else if (d.status === 'dispute') c.textContent = '⚖️ Litige';
+      else { const m = minute(); c.textContent = m >= 90 ? "90+'" : m + "'"; }
+    }
+    function flash(html, ms) {
+      const f = $('.flash', body); f.innerHTML = html; f.classList.remove('hidden');
+      clearTimeout(f._t); f._t = setTimeout(() => f.classList.add('hidden'), ms);
+    }
+
+    // --- Commentaires ---
+    function evText(ev) {
+      const who = ev.side === 'a' ? nameA : ev.side === 'b' ? nameB : '';
+      switch (ev.kind) {
+        case 'goal': return `⚽ BUUUT de ${who} !`;
+        case 'yellow': return `🟨 Carton jaune pour ${who}`;
+        case 'red': return `🟥 Carton rouge pour ${who}`;
+        case 'var': return `📺 VAR : but de ${who} annulé`;
+        case 'halftime': return '⏸️ Mi-temps';
+        case 'start': return "🟢 Coup d'envoi !";
+        case 'end': return '🏁 ' + (ev.note || 'Fin du match');
+        default: return '🎙️ ' + (ev.note || '');
+      }
+    }
+    function addEvent(ev, fresh) {
+      const div = document.createElement('div'); div.className = 'ev ev-' + ev.kind;
+      const extra = ev.note && !['comment', 'end'].includes(ev.kind) ? ' — ' + ev.note : '';
+      div.innerHTML = `<span class="ev-min">${ev.minute != null ? ev.minute + "'" : ''}</span><span>${esc(evText(ev) + extra)}</span>`;
+      $('.events', body).prepend(div);
+      if (!fresh) return;
+      div.classList.add('new');
+      if (ev.kind === 'goal') {
+        freezeUntil = Date.now() + 3000; ballX = ev.side === 'a' ? 98 : 2; ballY = 50; place(ball, ballX, ballY);
+        flash(`⚽ BUUUT !<small>${esc(ev.side === 'a' ? nameA : nameB)}</small>`, 2800);
+        setTimeout(() => { ballX = 50; ballY = 50; place(ball, 50, 50); }, 2800);
+      } else if (ev.kind === 'red' || ev.kind === 'yellow') flash(`${ev.kind === 'red' ? '🟥' : '🟨'}<small>${esc(ev.side === 'a' ? nameA : nameB)}</small>`, 1600);
+      else if (ev.kind === 'var') flash('📺 VAR<small>But annulé</small>', 2000);
+      else if (ev.kind === 'halftime') flash('⏸️ MI-TEMPS', 2000);
+    }
+    (r2.data || []).forEach(ev => addEvent(ev, false));
+
+    // --- Score de fin (joueurs) ---
+    let reportKey = '';
+    function drawReport() {
+      const box = $('.report', body);
+      const key = [d.status, d.rep_a_a, d.rep_a_b, d.rep_b_a, d.rep_b_b, d.winner].join('|');
+      if (key === reportKey) return; reportKey = key;
+      if (d.status === 'finished') {
+        box.innerHTML = `<div class="final">${d.winner ? `🏆 Vainqueur : <b>${esc(pname(d.winner))}</b><br><small class="muted">${d.tournament_id ? 'Qualifié pour la suite du tournoi 🏆' : esc(pname(d.winner === d.player_a ? d.player_b : d.player_a)) + ' doit ' + d.stake + ' sous 48 h'}</small>` : '🤝 Match nul, personne ne paie'}</div>`;
+        return;
+      }
+      if (d.status === 'cancelled') { box.innerHTML = '<div class="info">Match annulé, personne ne paie.</div>'; return; }
+      if (d.status === 'dispute') { box.innerHTML = "<div class=\"alert\">⚖️ Vous n'avez pas entré le même score. L'admin va décider du résultat.</div>"; return; }
+      if (!isPlayer) { box.innerHTML = ''; return; }
+      const mineA = d.player_a === me.id;
+      const myRep = mineA ? [d.rep_a_a, d.rep_a_b] : [d.rep_b_a, d.rep_b_b];
+      const otherRep = mineA ? d.rep_b_a : d.rep_a_a;
+      if (myRep[0] != null) {
+        const at = mineA ? d.rep_a_at : d.rep_b_at, left = at ? Math.max(0, new Date(at).getTime() + 2 * 3600e3 - Date.now()) : null;
+        const wait = otherRep == null ? `En attente de ${esc(mineA ? nameB : nameA)}…${left != null ? `<br><small class="muted">⏱️ S'il n'entre pas son score, le tien sera validé automatiquement ${left > 0 ? 'dans ' + Math.floor(left / 3600e3) + ' h ' + Math.ceil(left % 3600e3 / 60000) + ' min' : 'très bientôt'}.</small>` : ''}` : '';
+        box.innerHTML = `<div class="info">✅ Tu as envoyé le score ${myRep[0]} - ${myRep[1]}. ${wait}</div>`; return;
+      }
+      const opp = players[mineA ? d.player_b : d.player_a] || {};
+      box.innerHTML = `<div class="card pad"><b>🚨 Vérifie ton adversaire</b>
+        <p class="muted small">À l'écran, son ID PSN doit être <b>${esc(opp.username || '?')}</b>. Si ce n'est pas le cas, signale-le : le match est suspendu et personne ne paie.</p>
+        <button class="btn ghost danger flag">🚨 Ce n'est pas le bon joueur</button></div>
+        <div class="card pad"><b>Match terminé sur la console ?</b>
+        <p class="muted small">Entre le score final et prends en photo l'écran de fin de match (avec les pseudos PSN). Si vous mettez le même score tous les deux, c'est validé automatiquement. Si ton adversaire ne répond pas sous 2 h, ton score est validé.</p>
+        <p class="muted small red">🚨 Faux score = avertissement de triche (retour au niveau 1). 2 avertissements = exclusion définitive.</p>
+        <div class="score-in"><label>${esc(nameA)}<input type="number" min="0" max="99" inputmode="numeric" class="input ra" value="${d.score_a}"></label><span>-</span><label>${esc(nameB)}<input type="number" min="0" max="99" inputmode="numeric" class="input rb" value="${d.score_b}"></label></div>
+        <label class="btn ghost file">📷 Photo de l'écran de fin<input type="file" accept="image/*" class="rp"></label>
+        <img class="photo rprev hidden" alt="">
+        <button class="btn send-rep">Valider le score</button></div>`;
+      let rfile = null;
+      $('.rp', box).onchange = e => { rfile = e.target.files[0] || null; const pv = $('.rprev', box); if (rfile) { pv.src = URL.createObjectURL(rfile); pv.classList.remove('hidden'); } };
+      $('.flag', box).onclick = async ev => {
+        const reason = prompt("Qu'est-ce qui ne va pas ?", "L'ID PSN à l'écran n'est pas le bon");
+        if (reason === null) return;
+        ev.target.disabled = true;
+        try { await rpc('flag_impostor', { p_duel: id, p_reason: reason }); toast('🚨 Signalé : match suspendu'); } catch { ev.target.disabled = false; }
+      };
+      $('.send-rep', box).onclick = async ev => {
+        if (!rfile) return toast("📷 Ajoute la photo de l'écran de fin de match");
+        const btn = ev.target; btn.disabled = true; btn.textContent = 'Envoi…';
+        try {
+          const blob = await compress(rfile);
+          const path = `${me.id}/duel-${id}-${Date.now()}.jpg`;
+          const { error } = await sb.storage.from('proofs').upload(path, blob, { contentType: 'image/jpeg' });
+          if (error) throw error;
+          await rpc('report_result', { p_duel: id, p_a: parseInt($('.ra', box).value) || 0, p_b: parseInt($('.rb', box).value) || 0, p_proof: path });
+          toast('Score envoyé ✅');
+          if (d.tournament_id) setTimeout(() => notify('tournament', d.tournament_id), 1500);
+        } catch (err) { if (err?.message) toast('⚠️ ' + err.message); btn.disabled = false; btn.textContent = 'Valider le score'; }
+      };
+    }
+
+    // --- Panneau de contrôle admin ---
+    let adminOn = false;
+    function drawAdmin() {
+      const box = $('.admin-ctl', body);
+      const on = isAdmin && ['live', 'dispute'].includes(d.status) ? d.status + '|' + d.flagged_by + '|' + d.rep_a_proof + '|' + d.rep_b_proof : false;
+      if (on === adminOn) {
+        const fa = $('.fa', box), fb = $('.fb', box);
+        if (fa && document.activeElement !== fa) fa.value = d.score_a;
+        if (fb && document.activeElement !== fb) fb.value = d.score_b;
+        return;
+      }
+      adminOn = on;
+      if (!on) { box.innerHTML = ''; return; }
+      const A = esc(nameA), B = esc(nameB);
+      box.innerHTML = `<div class="card pad admin"><b>🛠️ Contrôle du match (admin)</b>
+        ${d.status === 'dispute' ? `<p class="small">${A} dit ${d.rep_a_a ?? '?'}-${d.rep_a_b ?? '?'} · ${B} dit ${d.rep_b_a ?? '?'}-${d.rep_b_b ?? '?'}</p>
+          ${d.flagged_by ? `<p class="small red">🚨 Signalé par ${esc(pname(d.flagged_by))} : ${esc(d.flag_reason || '')}</p>` : ''}
+          <div class="ch-btns">${d.rep_a_proof ? `<button class="btn sm ghost" data-proof="${esc(d.rep_a_proof)}">📷 Photo ${A}</button>` : ''}${d.rep_b_proof ? `<button class="btn sm ghost" data-proof="${esc(d.rep_b_proof)}">📷 Photo ${B}</button>` : ''}</div>
+          <div class="vods"><p class="muted small">🎥 Recherche des rediffusions Twitch…</p></div>
+          <p class="muted small">⚠️ Le joueur dont le score est faux recevra automatiquement un avertissement de triche.</p>` : ''}
+        <div class="ctl-grid">
+          <button data-ev="goal" data-side="a">⚽ But ${A}</button><button data-ev="goal" data-side="b">⚽ But ${B}</button>
+          <button data-ev="yellow" data-side="a">🟨 ${A}</button><button data-ev="yellow" data-side="b">🟨 ${B}</button>
+          <button data-ev="red" data-side="a">🟥 ${A}</button><button data-ev="red" data-side="b">🟥 ${B}</button>
+          <button data-ev="var" data-side="a">📺 VAR ${A}</button><button data-ev="var" data-side="b">📺 VAR ${B}</button>
+          <button data-ev="halftime" class="wide">⏸️ Mi-temps</button>
+        </div>
+        <div class="row-in"><input class="input cm" maxlength="200" placeholder="Commentaire en direct…"><button class="btn sm send-cm">📣</button></div>
+        <p class="lbl">Score final</p>
+        <div class="score-in"><label>${A}<input type="number" min="0" max="99" inputmode="numeric" class="input fa" value="${d.score_a}"></label><span>-</span><label>${B}<input type="number" min="0" max="99" inputmode="numeric" class="input fb" value="${d.score_b}"></label></div>
+        <button class="btn finish">🏁 Terminer le match avec ce score</button>
+        <button class="btn ghost danger cancel-m">Annuler le match (personne ne paie)</button></div>`;
+      if (d.status === 'dispute') loadVods($('.vods', box), id);
+      const send = (kind, side, note) => rpc('admin_event', { p_duel: id, p_kind: kind, p_side: side || null, p_minute: Math.min(minute(), 120), p_note: note || null });
+      $('.cm', box).onkeydown = e => { if (e.key === 'Enter') $('.send-cm', box).click(); };
+      box.onclick = async e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.proof) return openProof(b.dataset.proof);
+        b.disabled = true;
+        try {
+          if (b.dataset.ev) await send(b.dataset.ev, b.dataset.side);
+          else if (b.classList.contains('send-cm')) { const i = $('.cm', box); if (i.value.trim()) { await send('comment', null, i.value.trim()); i.value = ''; } }
+          else if (b.classList.contains('finish')) {
+            const a = parseInt($('.fa', box).value) || 0, bb = parseInt($('.fb', box).value) || 0;
+            if (confirm(`Terminer le match sur ${a} - ${bb} ?`)) await rpc('admin_finish', { p_duel: id, p_a: a, p_b: bb });
+          } else if (b.classList.contains('cancel-m')) { if (confirm('Annuler ce match ? Personne ne paiera.')) await rpc('admin_cancel_duel', { p_duel: id }); }
+        } catch { }
+        b.disabled = false;
+      };
+    }
+
+    function drawState() {
+      $('.sa', body).textContent = d.score_a; $('.sbb', body).textContent = d.score_b;
+      drawClock(); drawReport(); drawAdmin();
+    }
+    function ended() {
+      const msg = d.status === 'cancelled' ? '❌ MATCH ANNULÉ' : d.winner ? `🏆 ${esc(pname(d.winner))} GAGNE !<small>${d.tournament_id ? '🏆' : '+' + d.stake} · ${d.score_a} - ${d.score_b}</small>` : `🤝 MATCH NUL<small>${d.score_a} - ${d.score_b}</small>`;
+      flash(msg, 5500);
+      setTimeout(() => closeAll(), 6000);   // retour au tableau de bord
+    }
+
+    const timers = [setInterval(animate, 1300), setInterval(drawClock, 1000), setInterval(checkTwitch, 30000)];
+    checkTwitch();
+    win.onClose = () => timers.forEach(clearInterval);
+    listen(win, (type, row) => {
+      if (type === 'event' && row.duel_id === id) addEvent(row, true);
+      if (type === 'duel' && row.id === id) {
+        const was = d.status; d = row; drawState();
+        if (['finished', 'cancelled'].includes(row.status) && !['finished', 'cancelled'].includes(was)) ended();
+      }
+    });
+    drawState(); animate();
+  }, 'live' + id);
+}
+
+// ======================= COMPTES (dettes) =======================
+function openAccounts() {
+  if (windows.some(w => w.key === 'accounts')) return;
+  openWin('Comptes', (body, win) => {
+    const draw = async () => {
+      const { data } = await sb.from('debts').select('*').or(`debtor.eq.${me.id},creditor.eq.${me.id}`).order('created_at', { ascending: false }).limit(100);
+      const all = data || [];
+      const owe = all.filter(x => x.debtor === me.id && x.status !== 'paid');
+      const owed = all.filter(x => x.creditor === me.id && x.status !== 'paid');
+      const hist = all.filter(x => x.status === 'paid').slice(0, 30);
+      const sum = l => l.reduce((s, x) => s + x.amount, 0);
+      const myLevel = (await getTrust(me.id)).level;
+      const due = x => isLate(x) ? '<span class="red">⚠️ En retard</span>' : `reste ${hoursLeft(x.due_at)} h pour payer`;
+      const oweCard = x => `<div class="card pad"><div class="d-top">${av(pname(x.creditor))}<div><b>Tu dois ${x.amount} à ${esc(pname(x.creditor))}</b><small>${x.status === 'declared' ? `⏳ En attente de sa confirmation (${esc(x.method)})` : x.is_credit && !isLate(x) ? `💎 Crédit jusqu'au ${new Date(x.due_at).toLocaleDateString('fr-FR')} · date dépassée = exclusion définitive` : due(x)}</small></div></div>
+        ${x.status === 'open' ? `<button class="btn" data-pay="${x.id}">💸 J'ai payé</button>` : ''}
+        ${x.status === 'open' && !x.is_credit && !isLate(x) && myLevel === 4 ? `<button class="btn ghost" data-credit="${x.id}">💎 Payer à crédit (choisir une date, 1 mois max)</button>` : ''}</div>`;
+      const owedCard = x => `<div class="card pad"><div class="d-top">${av(pname(x.debtor))}<div><b>${x.status === 'declared' ? `${esc(pname(x.debtor))} dit t'avoir payé ${x.amount}` : `${esc(pname(x.debtor))} te doit ${x.amount}`}</b><small>${x.status === 'declared' ? 'via ' + esc(x.method) : due(x)}</small></div></div>
+        <div class="ch-btns">${x.proof_path ? `<button class="btn sm ghost" data-proof="${esc(x.proof_path)}">🧾 Voir la preuve</button>` : ''}
+        ${x.status === 'declared' ? `<button class="btn sm" data-ok="${x.id}">✅ Reçu</button><button class="btn sm ghost" data-ko="${x.id}">❌ Pas reçu</button>` : `<button class="btn sm ghost" data-ok="${x.id}">✅ Reçu en main propre</button>`}</div></div>`;
+      body.innerHTML = `
+        <div class="money"><div class="m-card ${sum(owe) ? 'neg' : ''}"><small>Tu dois</small><b>${sum(owe)}</b></div><div class="m-card ${sum(owed) ? 'pos' : ''}"><small>On te doit</small><b>${sum(owed)}</b></div></div>
+        <h3 class="sec">💸 Je dois</h3>${owe.map(oweCard).join('') || '<p class="muted small">Rien, tu es clean ✅</p>'}
+        <h3 class="sec">💰 On me doit</h3>${owed.map(owedCard).join('') || '<p class="muted small">Personne ne te doit rien</p>'}
+        <h3 class="sec">📜 Historique</h3>${hist.map(x => `<div class="hist">✓ ${x.debtor === me.id ? `Tu as payé ${x.amount} à ${esc(pname(x.creditor))}` : `${esc(pname(x.debtor))} t'a payé ${x.amount}`}<small>${ago(x.paid_at)}</small></div>`).join('') || '<p class="muted small">Aucun paiement pour l\'instant</p>'}`;
+      body._debts = all;
+    };
+    body.onclick = async e => {
+      const b = e.target.closest('[data-pay],[data-ok],[data-ko],[data-proof],[data-credit]'); if (!b) return;
+      if (b.dataset.proof) return openProof(b.dataset.proof);
+      if (b.dataset.credit) return openCredit((body._debts || []).find(x => x.id === Number(b.dataset.credit)));
+      if (b.dataset.pay) return openPay((body._debts || []).find(x => x.id === Number(b.dataset.pay)));
+      b.disabled = true;
+      try {
+        if (b.dataset.ok) { if (confirm("Tu confirmes avoir bien reçu l'argent ?")) { await rpc('confirm_payment', { p_debt: Number(b.dataset.ok), p_ok: true }); toast('Paiement confirmé ✅'); } }
+        else if (b.dataset.ko) { await rpc('confirm_payment', { p_debt: Number(b.dataset.ko), p_ok: false }); toast('Signalé comme non reçu'); }
+      } catch { }
+      b.disabled = false; draw();
+    };
+    listen(win, type => { if (type === 'debt') draw(); });
+    body.innerHTML = '<p class="muted center">Chargement…</p>'; draw();
+  }, 'accounts');
+}
+
+function openPay(x) {
+  if (!x) return;
+  const cr = players[x.creditor] || {};
+  let method = cr.has_iban ? 'Virement' : 'Liquide', file = null;
+  openWin('Paiement', (body, win) => {
+    body.innerHTML = `<div class="card pad">
+      <div class="d-top">${av(pname(x.creditor))}<div><b>Tu paies ${x.amount} à ${esc(pname(x.creditor))}</b><small>1. Paie-le · 2. Envoie la preuve ici</small></div></div>
+      ${cr.has_iban ? `<div class="copy-row"><span class="iban-txt">🏦 IBAN : chargement…</span><button class="btn sm ghost cp-iban">Copier</button></div>` : ''}
+      ${cr.accept_cash ? '<p class="small">💵 Accepte les <b>espèces</b> en main propre (choisis « Espèces » ci-dessous, il confirmera à réception).</p>' : ''}
+      ${!cr.has_iban && !cr.accept_cash ? '<p class="muted small">Ce joueur n\'a pas encore indiqué de moyen de paiement : demande-lui directement.</p>' : ''}
+      <p class="lbl">Comment as-tu payé ?</p>
+      <div class="chips">${METHODS.map(m => `<button class="chip ${m === method ? 'on' : ''}" data-v="${m}">${m === 'Liquide' ? '💵 Espèces' : '🏦 Virement'}</button>`).join('')}</div>
+      <p class="lbl">Preuve (capture d'écran du paiement)</p>
+      <label class="btn ghost file">📷 Ajouter la capture<input type="file" accept="image/*" class="pf"></label>
+      <img class="photo prev hidden" alt="">
+      <p class="info cash hidden">💵 En espèces, pas besoin de capture : ${esc(pname(x.creditor))} devra confirmer qu'il a reçu l'argent.</p>
+      <button class="btn send-pay">Envoyer la preuve</button></div>`;
+    let iban = '';
+    if (cr.has_iban) sb.from('pay_private').select('iban').eq('id', x.creditor).maybeSingle().then(({ data }) => {
+      iban = data?.iban || ''; const t = $('.iban-txt', body);
+      if (t) t.textContent = iban ? '🏦 IBAN : ' + iban.replace(/(.{4})/g, '$1 ').trim() + ' (' + pname(x.creditor) + ')' : '🏦 IBAN indisponible';
+    });
+    const ci = $('.cp-iban', body); if (ci) ci.onclick = async () => { if (!iban) return; try { await navigator.clipboard.writeText(iban); toast('IBAN copié ✅'); } catch { toast(iban); } };
+    body.onclick = e => {
+      const c = e.target.closest('.chip'); if (!c) return;
+      method = c.dataset.v; body.querySelectorAll('.chip').forEach(z => z.classList.toggle('on', z === c));
+      $('.cash', body).classList.toggle('hidden', method !== 'Liquide');
+    };
+    $('.cash', body).classList.toggle('hidden', method !== 'Liquide');
+    $('.pf', body).onchange = e => {
+      file = e.target.files[0] || null;
+      const p = $('.prev', body); if (file) { p.src = URL.createObjectURL(file); p.classList.remove('hidden'); }
+    };
+    $('.send-pay', body).onclick = async ev => {
+      if (method !== 'Liquide' && !file) return toast('Ajoute la capture du paiement 📷');
+      const btn = ev.target; btn.disabled = true; btn.textContent = 'Envoi…';
+      try {
+        let path = null;
+        if (file) {
+          const blob = await compress(file);
+          path = `${me.id}/${x.id}-${Date.now()}.jpg`;
+          const { error } = await sb.storage.from('proofs').upload(path, blob, { contentType: 'image/jpeg' });
+          if (error) throw error;
+        }
+        await rpc('declare_payment', { p_debt: x.id, p_method: method, p_proof: path });
+        toast(`Envoyé ✅ ${pname(x.creditor)} doit maintenant confirmer`, 4500);
+        closeWin(win);
+      } catch (err) { if (err?.message) toast('⚠️ ' + err.message); btn.disabled = false; btn.textContent = 'Envoyer la preuve'; }
+    };
+  });
+}
+
+function openCredit(x) {
+  if (!x) return;
+  const max = new Date(new Date(x.created_at).getTime() + 30 * 864e5), min = new Date();
+  const iso = d => d.toISOString().slice(0, 10);
+  openWin('Paiement à crédit', (body, win) => {
+    body.innerHTML = `<div class="card pad"><b>💎 Tu dois ${x.amount} à ${esc(pname(x.creditor))}</b>
+      <p class="small">Choisis la date à laquelle tu rembourseras (au plus tard le <b>${max.toLocaleDateString('fr-FR')}</b>). Tu pourras continuer à jouer d'ici là.</p>
+      <div class="alert">⚠️ Si tu ne paies pas à cette date, tu es <b>exclu définitivement</b> et tu apparais dans la liste des mauvais payeurs. La date ne peut plus être changée.</div>
+      <input type="date" class="input cd" min="${iso(min)}" max="${iso(max)}" value="${iso(new Date(Math.min(max, Date.now() + 7 * 864e5)))}">
+      <button class="btn cd-ok">Je m'engage à payer à cette date</button></div>`;
+    $('.cd-ok', body).onclick = async e => {
+      if (!confirm('Confirmer ? Date dépassée = exclusion définitive.')) return;
+      e.target.disabled = true;
+      try { await rpc('set_credit_date', { p_debt: x.id, p_date: $('.cd', body).value }); toast('Crédit validé 💎'); closeWin(win); } catch { e.target.disabled = false; }
+    };
+  });
+}
+
+function openProof(path, bucket = 'proofs', title = 'Photo') {
+  openWin(title, async body => {
+    body.innerHTML = '<p class="muted center">Chargement…</p>';
+    const { data, error } = await sb.storage.from(bucket).createSignedUrl(path, 600);
+    body.innerHTML = error ? `<p class="muted center">⚠️ ${esc(error.message)}</p>` : `<img class="photo" src="${esc(data.signedUrl)}" alt="Preuve">`;
+  });
+}
+
+// ======================= CLASSEMENT =======================
+// ======================= ELO & SAISONS =======================
+const ELO_TIERS = [[1400, '👑', 'Légende'], [1250, '💎', 'Diamant'], [1100, '🥇', 'Or'], [950, '🥈', 'Argent'], [-1e9, '🥉', 'Bronze']];
+const eloTier = e => ELO_TIERS.find(t => e >= t[0]);
+const eloBadge = (e, played) => { const [, ic, nm] = eloTier(e); return `<span class="trust l2">${ic} ${nm} · ELO ${e}${played === 0 ? ' (aucun match)' : ''}</span>`; };
+let eloCache = null, eloAt = 0, champsCache = null, champsAt = 0;
+async function getElo(force) {
+  if (!force && eloCache && Date.now() - eloAt < 60000) return eloCache;
+  try { const { data } = await sb.rpc('get_elo'); eloCache = data || []; eloAt = Date.now(); } catch { eloCache = eloCache || []; }
+  return eloCache;
+}
+async function getChampions() {
+  if (champsCache && Date.now() - champsAt < 300000) return champsCache;
+  try { const { data } = await sb.rpc('get_season_champions'); champsCache = data || []; champsAt = Date.now(); } catch { champsCache = champsCache || []; }
+  return champsCache;
+}
+const monthName = d => new Date(d).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+function monthOffset(n) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d; }
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+
+function openRanking() {
+  let mode = 'season', off = 0;
+  openWin('Classement', body => {
+    body.innerHTML = `<div class="tabs"><button class="on" data-m="season">🏆 Saison</button><button data-m="elo">📈 ELO</button><button data-m="all">Général</button></div><div class="rk"></div>`;
+    const row = (r, i, right, sub) => `<button class="rk-row" data-user="${r.user_id}"><span class="rk-pos">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${av(r.username)}<div class="rk-name"><b>${esc(r.username)}</b><small>${sub}</small></div><span class="rk-net">${right}</span></button>`;
+    const draw = async () => {
+      const box = $('.rk', body); box.innerHTML = '<p class="muted center">Chargement…</p>';
+      if (mode === 'season') {
+        const d = monthOffset(off);
+        let rows; try { rows = await rpc('get_season', { p_month: ymd(d) }); } catch { return; }
+        const champs = await getChampions();
+        const end = monthOffset(off + 1), daysLeft = Math.ceil((end - Date.now()) / 864e5);
+        box.innerHTML = `<div class="season-head"><button class="link s-prev">‹</button><div><b>Saison ${esc(monthName(d))}</b><small>${off === 0 ? `⏳ Fin dans ${daysLeft} jour${daysLeft > 1 ? 's' : ''} · le 1er est sacré champion 👑` : 'Saison terminée'}</small></div><button class="link s-next" ${off >= 0 ? 'disabled style="opacity:.3"' : ''}>›</button></div>
+          <p class="muted small center">Victoire 3 pts · Nul 1 pt · Défaite 0</p>
+          ${(rows || []).length ? rows.map((r, i) => row(r, i, `${r.points} pts`, `${r.played} matchs · ${r.wins}V ${r.draws}N ${r.losses}D · diff ${r.goal_diff > 0 ? '+' : ''}${r.goal_diff}`)).join('') : '<p class="muted center empty">Aucun match joué cette saison. Lance un duel ! ⚔️</p>'}
+          <h3 class="sec">👑 Champions des saisons</h3>
+          ${champs.length ? champs.map(c => `<button class="rk-row" data-user="${c.user_id}"><span class="rk-pos">🏆</span>${av(c.username)}<div class="rk-name"><b>${esc(c.username)}</b><small>Champion de ${esc(monthName(c.month))}</small></div><span class="rk-net">${c.points} pts</span></button>`).join('') : '<p class="muted small">Le premier champion sera sacré à la fin du mois.</p>'}`;
+        return;
+      }
+      if (mode === 'elo') {
+        const rows = (await getElo(true)).filter(r => r.played > 0);
+        box.innerHTML = `<div class="info small">📈 <b>Classement ELO</b> : tout le monde commence à 1000. Battre un joueur plus fort rapporte beaucoup de points, perdre contre un plus faible en fait perdre beaucoup.<br>🥉 Bronze · 🥈 Argent 950 · 🥇 Or 1100 · 💎 Diamant 1250 · 👑 Légende 1400</div>
+          ${rows.length ? rows.map((r, i) => { const [, ic, nm] = eloTier(r.elo); return row(r, i, `${r.elo}`, `${ic} ${nm} · ${r.played} matchs`); }).join('') : '<p class="muted center empty">Aucun match joué pour l\'instant</p>'}`;
+        return;
+      }
+      let rows; try { rows = await rpc('get_leaderboard', { p_since: null }); } catch { return; }
+      rows = (rows || []).filter(r => r.played > 0);
+      box.innerHTML = rows.length ? rows.map((r, i) => `<button class="rk-row" data-user="${r.user_id}"><span class="rk-pos">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${av(r.username)}<div class="rk-name"><b>${esc(r.username)}</b><small>${r.wins}V · ${r.draws}N · ${r.losses}D · ${Math.round(r.wins * 100 / r.played)}% de victoires</small></div><span class="rk-net ${r.net > 0 ? 'pos' : r.net < 0 ? 'neg' : ''}">${r.net > 0 ? '+' : ''}${r.net}</span></button>`).join('')
+        : '<p class="muted center empty">Aucun match joué</p>';
+    };
+    body.onclick = e => {
+      const t = e.target.closest('[data-m]');
+      if (t) { mode = t.dataset.m; off = 0; body.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b === t)); return draw(); }
+      if (e.target.closest('.s-prev')) { off--; return draw(); }
+      if (e.target.closest('.s-next')) { if (off < 0) { off++; draw(); } return; }
+      const u = e.target.closest('[data-user]'); if (u) openProfile(u.dataset.user);
+    };
+    draw();
+  });
+}
+
+// ======================= PROFIL D'UN JOUEUR =======================
+function openProfile(uid) {
+  openWin('Profil', async body => {
+    const p = players[uid]; if (!p) { body.innerHTML = '<p class="muted center">Joueur introuvable</p>'; return; }
+    body.innerHTML = '<p class="muted center">Chargement…</p>';
+    const [tr, lb, dbt, hist] = await Promise.all([
+      getTrust(uid),
+      sb.rpc('get_leaderboard', { p_since: null }),
+      sb.from('debts').select('*').eq('debtor', uid),
+      sb.from('duels').select('*').eq('status', 'finished').or(`player_a.eq.${uid},player_b.eq.${uid}`).order('ended_at', { ascending: false }).limit(10)
+    ]);
+    const st = (lb.data || []).find(r => r.user_id === uid) || { played: 0, wins: 0, draws: 0, losses: 0, net: 0 };
+    const ds = dbt.data || [];
+    const overdue = ds.filter(isLate);
+    const lateCount = ds.filter(x => { const w = x.declared_at || x.paid_at; return w ? new Date(w) > new Date(x.due_at) : new Date(x.due_at) < Date.now(); }).length;
+    const badge = overdue.length ? `<span class="badge bad">⚠️ Doit ${overdue.reduce((s, x) => s + x.amount, 0)} (en retard)</span>`
+      : !ds.length ? '<span class="badge">🆕 Nouveau joueur</span>'
+      : lateCount === 0 ? '<span class="badge good">✅ Paie toujours</span>'
+      : `<span class="badge bad">⏱️ ${lateCount} retard${lateCount > 1 ? 's' : ''} de paiement</span>`;
+    body.innerHTML = `
+      <div class="card pad prof">${av(p.username, 'xl')}<h2>${esc(p.username)}</h2>
+        <p class="muted small">🎮 ID PSN : ${esc(p.username)}</p>
+        ${p.twitch ? `<a class="badge" href="https://twitch.tv/${encodeURIComponent(p.twitch)}" target="_blank" rel="noopener">📺 twitch.tv/${esc(p.twitch)}</a>` : ''}
+        ${p.invited_by ? `<p class="muted small">🤝 Invité par ${esc(pname(p.invited_by))}</p>` : ''}
+        ${badge}
+        ${p.cheat_strikes ? `<span class="badge bad">🚨 ${p.cheat_strikes} avertissement${p.cheat_strikes > 1 ? 's' : ''} de triche</span>` : ''}
+        ${trustBadge(tr)}
+        <div class="p-elo"></div>
+        <p class="muted small">✅ ${tr.on_time} paiement${tr.on_time > 1 ? 's' : ''} à l'heure · ⏱️ ${tr.late} retard${tr.late > 1 ? 's' : ''}</p>
+        <div class="stats"><div><b>${st.played}</b><small>Matchs</small></div><div><b>${st.wins}</b><small>Victoires</small></div><div><b>${st.played ? Math.round(st.wins * 100 / st.played) : 0}%</b><small>Réussite</small></div><div><b class="${st.net > 0 ? 'pos' : st.net < 0 ? 'neg' : ''}">${st.net > 0 ? '+' : ''}${st.net}</b><small>Gains</small></div></div>
+        ${uid !== me.id && !p.is_banned ? '<button class="btn big challenge-btn">⚔️ Défier</button><button class="btn ghost msg-btn">💬 Envoyer un message</button>' : ''}
+      </div>
+      <div class="adv"></div>
+      <h3 class="sec">🏅 Trophées</h3>
+      <div class="trophies"><p class="muted small">Chargement…</p></div>
+      <h3 class="sec">Derniers matchs</h3>
+      ${(hist.data || []).map(d => { const opp = d.player_a === uid ? d.player_b : d.player_a; const res = !d.winner ? '🤝 Nul' : d.winner === uid ? '✅ Victoire' : '❌ Défaite'; const sc = d.player_a === uid ? `${d.score_a}-${d.score_b}` : `${d.score_b}-${d.score_a}`; return `<div class="hist">${res} ${sc} vs ${esc(pname(opp))}<small>${esc(d.game)} · ${ago(d.ended_at)}</small></div>`; }).join('') || '<p class="muted small">Aucun match terminé</p>'}`;
+    const c = $('.challenge-btn', body); if (c) c.onclick = () => openDuel(uid);
+    const mb = $('.msg-btn', body); if (mb) mb.onclick = () => openChat(uid);
+    const adv = $('.adv', body);
+    const a = await advancedStats(uid);
+    const [elos, champs] = await Promise.all([getElo(), getChampions()]);
+    const me_ = elos.find(r => r.user_id === uid), titles = champs.filter(c => c.user_id === uid).length;
+    const pe = $('.p-elo', body); if (pe) pe.innerHTML = (me_ ? eloBadge(me_.elo, me_.played) : '') + (titles ? ` <span class="trust l3">🏆 ${titles} titre${titles > 1 ? 's' : ''} de champion</span>` : '');
+    a.titles = titles; a.elo = me_ ? me_.elo : 1000;
+    showTrophies($('.trophies', body), uid, st, tr, a);
+    if (me.profile.is_premium) {
+      adv.innerHTML = `<div class="prem-card"><b>📊 Stats avancées 👑</b>
+        <div class="form">${a.form.length ? a.form.map(r => `<span class="${r}">${r === 'W' ? 'V' : r === 'L' ? 'D' : 'N'}</span>`).join('') : '<small class="muted">Pas encore de match</small>'}</div>
+        <p class="small">🔥 Série actuelle : <b>${a.cur > 0 ? a.cur + ' victoire(s)' : a.cur < 0 ? -a.cur + ' défaite(s)' : '—'}</b> · Record : <b>${a.best}</b> victoires d'affilée</p>
+        <p class="small">😈 Victime préférée : <b>${esc(a.victim)}</b></p>
+        <p class="small">😱 Bête noire : <b>${esc(a.nemesis)}</b></p></div>`;
+    } else {
+      adv.innerHTML = `<button class="prem-card" data-open-prem style="text-align:left;color:inherit"><b>📊 Stats avancées 👑</b><span class="small">Séries, forme du moment, victime préférée, bête noire… Réservé aux membres Premium. Touche pour découvrir.</span></button>`;
+      $('[data-open-prem]', adv).onclick = () => openPremium();
+    }
+  });
+}
+
+// ======================= INSCRIPTION (inviter) =======================
+function openRegister() {
+  openWin('Invitation', (body, win) => {
+    const draw = async () => {
+      await loadPlayers();
+      const [inv, ms] = await Promise.all([
+        sb.from('invites').select('*').eq('created_by', me.id).order('created_at', { ascending: false }).limit(30),
+        me.profile.is_admin ? sb.from('app_settings').select('invite_code').eq('id', 1).maybeSingle() : Promise.resolve({ data: null })
+      ]);
+      const codes = inv.data || [];
+      const unused = codes.filter(c => !c.used_by), used = codes.filter(c => c.used_by);
+      const list = Object.values(players).filter(p => !p.is_banned).sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+      body.innerHTML = `
+        <div class="card pad"><div class="big-emoji">👥</div><b class="center">Invite un ami</b>
+          <p class="muted small center">Chaque code ne marche qu'<b>une seule fois</b>. Tu te portes garant de ton invité : s'il ne paie pas ses dettes, tu ne peux plus inviter personne.</p>
+          <div class="code-box"><small>Lien de l'app</small><b>${esc(location.origin)}</b></div>
+          <button class="btn new-code">➕ Créer un code d'invitation</button></div>
+        ${unused.length ? `<h3 class="sec">🎟️ Mes codes à donner</h3>${unused.map(c => `<div class="card pad"><div class="code-box"><small>Code</small><b>${esc(c.code)}</b></div><button class="btn sm ghost" data-share="${esc(c.code)}">📤 Envoyer à un ami</button></div>`).join('')}` : ''}
+        ${used.length ? `<h3 class="sec">✅ Mes invités</h3>${used.map(c => playerRow(players[c.used_by] || { id: c.used_by, username: 'Joueur supprimé' }, 'Invité ' + ago(c.used_at))).join('')}` : ''}
+        ${ms.data ? `<div class="card pad admin"><b>🛠️ Code admin (permanent)</b><div class="code-box"><b>${esc(ms.data.invite_code)}</b></div><p class="muted small">Modifiable dans Admin. Garde-le pour toi.</p></div>` : ''}
+        <h3 class="sec">${list.length} joueur${list.length > 1 ? 's' : ''} inscrit${list.length > 1 ? 's' : ''}</h3>
+        ${list.map(p => playerRow(p, (p.invited_by ? 'Invité par ' + pname(p.invited_by) + ' · ' : '') + ago(p.created_at))).join('')}`;
+    };
+    body.onclick = async e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.user) return openProfile(b.dataset.user);
+      if (b.classList.contains('new-code')) {
+        b.disabled = true;
+        try { const code = await rpc('create_invite'); toast('Code créé : ' + code); await draw(); shareInvite(code); } catch { b.disabled = false; }
+        return;
+      }
+      if (b.dataset.share) shareInvite(b.dataset.share);
+    };
+    body.innerHTML = '<p class="muted center">Chargement…</p>'; draw();
+  });
+}
+async function shareInvite(code) {
+  const text = `Rejoins-moi sur SnapBook ⚽ pour des duels FIFA ! Ton code d'invitation (une seule utilisation) : ${code}`;
+  if (navigator.share) navigator.share({ title: 'SnapBook', text, url: location.origin }).catch(() => { });
+  else { try { await navigator.clipboard.writeText(text + ' ' + location.origin); toast('Invitation copiée ✅'); } catch { toast(text, 6000); } }
+}
+
+// ======================= PARAMÈTRES =======================
+function openSettings() {
+  openWin('Paramètres', body => {
+    const p = me.profile;
+    body.innerHTML = `
+      <div class="card pad prof"><b>Mon profil</b>
+        <label class="av-edit">${av(p.username, 'xl')}<input type="file" accept="image/*" class="s-av"></label>
+        <p class="muted small">Touche ta photo pour la changer</p>
+        <p class="lbl" style="align-self:flex-start">ID PSN 🔒</p><input class="input" value="${esc(p.username)}" disabled>
+        <p class="lbl" style="align-self:flex-start">Twitch 🔒</p><input class="input" value="${esc(p.twitch || '')}" disabled>
+        <p class="muted small">L'ID PSN, le Twitch et la photo de sécurité sont verrouillés pour éviter la triche. En cas d'erreur, demande à l'admin.</p></div>
+      <div class="card pad"><b>💳 Recevoir mes gains</b>
+        <p class="muted small">Obligatoire pour jouer : un IBAN et/ou les espèces. Quand tu gagnes, ton adversaire voit ces infos pour te payer.</p>
+        <p class="lbl">🏦 IBAN pour les virements (visible uniquement par ceux qui te doivent de l'argent)</p>
+        <input class="input s-iban" maxlength="42" placeholder="FR76 …" autocapitalize="characters" autocomplete="off">
+        <label class="check"><input type="checkbox" class="s-cash" ${p.accept_cash ? 'checked' : ''}> 💵 J'accepte les espèces en main propre</label>
+        <button class="btn s-pay">Enregistrer</button></div>
+      <div class="card pad"><b>🔔 Notifications</b><div class="s-push"></div></div>
+      <div class="card pad"><b>📜 Règlement</b><button class="btn ghost s-rules">Lire le règlement</button></div>
+      <div class="card pad"><b>Mon compte</b><p class="muted small">${esc(me.email || '')}</p>
+        <button class="btn ghost s-out">Se déconnecter</button>
+        <button class="btn ghost danger s-del">Supprimer mon compte</button></div>
+      <p class="muted small center">SnapBook v1.0 · entre amis uniquement</p>`;
+    $('.s-av', body).onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      toast('Envoi de la photo…');
+      try {
+        const path = await uploadPhoto('avatars', f, 'avatar', 600);
+        await rpc('update_avatar', { p_avatar: path });
+        await loadPlayers(); toast('Photo de profil changée ✅');
+        e.target.parentElement.querySelector('.av').outerHTML = av(me.profile.username, 'xl');
+        refreshDashboard();
+      } catch (err) { if (err?.message && !err.code) toast('⚠️ ' + err.message); }
+    };
+    $('.s-out', body).onclick = () => sb.auth.signOut();
+    renderPushSettings($('.s-push', body));
+    sb.from('pay_private').select('iban').eq('id', me.id).maybeSingle().then(({ data }) => { const i = $('.s-iban', body); if (i && data?.iban) i.value = data.iban.replace(/(.{4})/g, '$1 ').trim(); });
+    $('.s-rules', body).onclick = () => openRules(!me.profile.rules_accepted_at);
+    $('.s-pay', body).onclick = async e => {
+      e.target.disabled = true;
+      try {
+        await rpc('update_payment', { p_paypal: null, p_note: null, p_iban: $('.s-iban', body).value, p_cash: $('.s-cash', body).checked });
+        await loadPlayers(); toast('Moyens de paiement enregistrés ✅'); refreshDashboard();
+      } catch { }
+      e.target.disabled = false;
+    };
+    $('.s-del', body).onclick = async () => {
+      if (!confirm('Supprimer ton compte ? Cette action est définitive.')) return;
+      if (!confirm('Vraiment sûr ? Tout sera effacé.')) return;
+      try { await rpc('delete_my_account'); toast('Compte supprimé'); await sb.auth.signOut(); } catch { }
+    };
+  });
+}
+
+// ======================= ADMIN =======================
+function openAdmin() {
+  if (!me.profile.is_admin) return;
+  openWin('Admin', (body, win) => {
+    const draw = async () => {
+      await loadPlayers();
+      const [s, du, de, pi, fbq] = await Promise.all([
+        sb.from('app_settings').select('invite_code').eq('id', 1).maybeSingle(),
+        sb.from('duels').select('*').in('status', ['live', 'dispute']).order('created_at', { ascending: false }),
+        sb.from('debts').select('*').in('status', ['open', 'declared']).order('due_at'),
+        sb.from('private_info').select('*'),
+        sb.from('feedback').select('*').or('status.neq.done,published.eq.true').order('created_at', { ascending: false }).limit(50)
+      ]);
+      const avis = fbq.data || [];
+      const real = {}, selfie = {}; (pi.data || []).forEach(x => { real[x.id] = x.first_name + ' ' + x.last_name; selfie[x.id] = x.selfie_path; });
+      const disputes = (du.data || []).filter(d => d.status === 'dispute'), live = (du.data || []).filter(d => d.status === 'live');
+      const focused = document.activeElement && document.activeElement.classList.contains('a-code');
+      if (focused) return;
+      body.innerHTML = `
+        <div class="card pad"><b>🔑 Code admin (permanent)</b><p class="muted small">Les membres créent leurs propres codes à usage unique dans Invitation.</p><div class="row-in"><input class="input a-code" maxlength="30" value="${esc(s.data?.invite_code || '')}" autocapitalize="characters"><button class="btn sm a-save">OK</button></div></div>
+        <h3 class="sec">⭐ Avis des membres (${avis.length})</h3>${avis.map(f => `<div class="card pad"><b>${{ avis: '💬 Avis', idee: '💡 Idée', bug: '🐞 Bug' }[f.category]}${f.rating ? ' · ' + '⭐'.repeat(f.rating) : ''}${f.status === 'new' ? ' <span class="unread">Nouveau</span>' : ''}</b><p style="white-space:pre-wrap">${esc(f.message)}</p><small class="muted">${esc(pname(f.user_id))} · ${ago(f.created_at)}</small><small class="${f.published ? 'acc' : 'muted'}">${f.published ? '🌍 Publié sur l\'écran d\'accueil' : f.allow_public ? '✅ Accepte d\'être publié' : '🔒 Privé (pas d\'accord pour publier)'}</small><div class="ch-btns">${f.allow_public ? `<button class="btn sm ${f.published ? 'ghost' : ''}" data-pub="${f.id}" data-v="${!f.published}">${f.published ? 'Retirer' : '🌍 Publier'}</button>` : ''}${f.status === 'new' ? `<button class="btn sm ghost" data-fb="${f.id}" data-st="read">👀 Lu</button>` : ''}${f.status !== 'done' ? `<button class="btn sm ghost" data-fb="${f.id}" data-st="done">✅ Traité</button>` : ''}</div></div>`).join('') || '<p class="muted small">Aucun avis en attente</p>'}
+        <h3 class="sec">⚖️ Litiges (${disputes.length})</h3>${disputes.map(duelRow).join('') || '<p class="muted small">Aucun litige</p>'}
+        <h3 class="sec">🔴 Matchs en direct (${live.length})</h3><p class="muted small">Ouvre un match pour envoyer les buts, cartons et commentaires en direct.</p>${live.map(duelRow).join('') || '<p class="muted small">Aucun match</p>'}
+        <h3 class="sec">💰 Dettes en cours</h3>${(de.data || []).map(x => `<div class="card pad"><b>${esc(pname(x.debtor))} → ${esc(pname(x.creditor))} : ${x.amount}</b><small class="muted">${x.status === 'declared' ? '⏳ Déclaré payé (' + esc(x.method) + ')' : isLate(x) ? '<span class="red">⚠️ En retard</span>' : 'reste ' + hoursLeft(x.due_at) + ' h'}</small>${x.status === 'declared' ? `<div class="ch-btns">${x.proof_path ? `<button class="btn sm ghost" data-proof="${esc(x.proof_path)}">🧾 Preuve</button>` : ''}<button class="btn sm" data-ok="${x.id}">✅ Valider</button><button class="btn sm ghost" data-ko="${x.id}">❌ Refuser</button></div>` : ''}</div>`).join('') || '<p class="muted small">Aucune dette</p>'}
+        <h3 class="sec">👥 Joueurs</h3>${Object.values(players).filter(p => p.id !== me.id).map(p => `<div class="p-row">${av(p.username)}<div class="p-txt"><b>${esc(p.username)}</b><small>${esc(real[p.id] || '')} · ${p.invited_by ? 'invité par ' + esc(pname(p.invited_by)) : 'code admin'} · ${p.is_banned ? '🚫 Exclu' + (p.banned_reason === 'impayé' ? ' (impayé)' : p.banned_reason === 'triche' ? ' (triche)' : '') : 'Actif'}${p.cheat_strikes ? ' · 🚨 ' + p.cheat_strikes + ' avertissement' : ''}</small></div><button class="btn sm ghost" data-selfie="${esc(selfie[p.id] || '')}">🤳</button><button class="btn sm ${p.is_banned ? '' : 'ghost danger'}" data-ban="${p.id}" data-v="${!p.is_banned}">${p.is_banned ? 'Réintégrer' : 'Exclure'}</button></div>`).join('') || '<p class="muted small">Aucun joueur</p>'}`;
+    };
+    body.onclick = async e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.live) return openLive(Number(b.dataset.live));
+      if (b.dataset.proof) return openProof(b.dataset.proof);
+      if (b.dataset.selfie !== undefined) return b.dataset.selfie ? openProof(b.dataset.selfie, 'security', 'Photo de sécurité') : toast('Pas de photo');
+      b.disabled = true;
+      try {
+        if (b.classList.contains('a-save')) { await rpc('admin_set_invite', { p_code: $('.a-code', body).value }); toast('Code mis à jour ✅'); b.blur(); }
+        else if (b.dataset.ok) { await rpc('confirm_payment', { p_debt: Number(b.dataset.ok), p_ok: true }); toast('Paiement validé ✅'); }
+        else if (b.dataset.ko) { await rpc('confirm_payment', { p_debt: Number(b.dataset.ko), p_ok: false }); }
+        else if (b.dataset.pub) { await rpc('admin_publish_feedback', { p_id: Number(b.dataset.pub), p_publish: b.dataset.v === 'true' }); publicReviews = null; toast(b.dataset.v === 'true' ? '🌍 Avis publié' : 'Avis retiré'); }
+        else if (b.dataset.fb) { await rpc('admin_feedback_status', { p_id: Number(b.dataset.fb), p_status: b.dataset.st }); }
+        else if (b.dataset.ban) { const v = b.dataset.v === 'true'; if (!v || confirm('Exclure ce joueur ?')) await rpc('admin_ban', { p_user: b.dataset.ban, p_banned: v }); }
+      } catch { }
+      b.disabled = false; draw();
+    };
+    const redraw = debounce(draw, 300);
+    listen(win, type => { if (type === 'duel' || type === 'debt') redraw(); });
+    body.innerHTML = '<p class="muted center">Chargement…</p>'; draw();
+  });
+}
+
+init();
+</script>
+</body>
+</html>
