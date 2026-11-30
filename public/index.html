@@ -219,6 +219,13 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+.ad-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:20px}
+.ad-box{position:relative;width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
+.ad-box video,.ad-box img{width:100%;max-height:70vh;object-fit:contain;border-radius:16px;background:#000}
+.ad-tag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:3px 8px;border-radius:99px;z-index:2}
+.ad-sound{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);border:0;border-radius:99px;font-size:18px;padding:4px 9px;z-index:2}
+.ad-skip.disabled{opacity:.5;pointer-events:auto}
+.ad-box .btn{text-align:center;text-decoration:none}
 .season-head{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#2a2100,#111e17);border:1px solid rgba(255,204,51,.5);border-radius:var(--r);padding:12px}
 .season-head div{text-align:center;display:flex;flex-direction:column;gap:2px}.season-head b{text-transform:capitalize;font-size:17px}
 .season-head .link{font-size:28px;padding:0 10px;color:var(--txt)}
@@ -1007,6 +1014,7 @@ function init() {
   }
   sb = window.supabase.createClient(cfg.url, cfg.key);
   setTimeout(loadPublicReviews, 0);
+  setTimeout(checkAd, 0);
   sb.auth.onAuthStateChange((event, session) => {
     if (['INITIAL_SESSION', 'SIGNED_IN', 'SIGNED_OUT'].includes(event)) setTimeout(() => onSession(session), 0);
   });
@@ -1127,6 +1135,32 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 window.addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
 renderInstall();
+
+// ======================= PUB (avant « Où regarder ? ») =======================
+// Pour changer la pub : remplace le fichier public/pub.mp4 (ou pub.jpg avec AD_FILE=pub.jpg dans Railway).
+let adReady = null;
+async function checkAd() {
+  if (!cfg.adFile) { adReady = false; return; }
+  try { const r = await fetch('/' + cfg.adFile, { method: 'HEAD' }); adReady = r.ok && !(r.headers.get('content-type') || '').includes('text/html'); } catch { adReady = false; }
+}
+function showAd(next) {
+  if (!adReady) { window.open(next, '_blank', 'noopener'); return; }
+  const isVideo = /\.(mp4|mov|webm)$/i.test(cfg.adFile);
+  const ov = document.createElement('div'); ov.className = 'ad-ov';
+  ov.innerHTML = `<div class="ad-box">
+      <span class="ad-tag">Publicité</span>
+      ${isVideo ? `<video src="/${esc(cfg.adFile)}" autoplay playsinline muted loop></video><button class="ad-sound">🔇</button>` : `<img src="/${esc(cfg.adFile)}" alt="Publicité">`}
+      ${cfg.adLink ? `<a class="btn ad-cta" href="${esc(cfg.adLink)}" target="_blank" rel="noopener">En savoir plus</a>` : ''}
+      <a class="btn ghost ad-skip disabled" href="${esc(next)}" target="_blank" rel="noopener">Passer dans 5</a>
+    </div>`;
+  document.body.appendChild(ov);
+  const v = $('video', ov), skip = $('.ad-skip', ov), snd = $('.ad-sound', ov);
+  if (v) { v.muted = false; v.play().catch(() => { v.muted = true; v.play().catch(() => { }); if (snd) snd.textContent = '🔇'; }); if (snd) { snd.textContent = v.muted ? '🔇' : '🔊'; snd.onclick = () => { v.muted = !v.muted; snd.textContent = v.muted ? '🔇' : '🔊'; }; } }
+  let n = 5;
+  const t = setInterval(() => { n--; if (n > 0) skip.textContent = `Passer dans ${n}`; else { clearInterval(t); skip.textContent = '📺 Voir où regarder ›'; skip.classList.remove('disabled'); } }, 1000);
+  skip.onclick = e => { if (skip.classList.contains('disabled')) { e.preventDefault(); return; } setTimeout(() => ov.remove(), 300); };
+  ov.onclick = e => { if (e.target === ov && !skip.classList.contains('disabled')) ov.remove(); };
+}
 
 // ======================= AVIS PUBLICS =======================
 let publicReviews = null;
@@ -1391,11 +1425,12 @@ function openFoot() {
             <div class="fm-score"><div>${sc(m.scoreHome)}</div><div>${sc(m.scoreAway)}</div></div>
             <div class="fm-links">${m.status === 'FINISHED'
               ? `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.home + ' ' + m.away + ' résumé')}" target="_blank" rel="noopener">🎬 Résumé</a>`
-              : `<a href="https://www.google.com/search?q=${encodeURIComponent(m.home + ' ' + m.away + ' diffusion chaîne TV')}" target="_blank" rel="noopener">📺 Où regarder ?</a>`}</div></div>`).join('')}`).join('')
+              : `<a class="watch-link" href="https://www.google.com/search?q=${encodeURIComponent(m.home + ' ' + m.away + ' diffusion chaîne TV')}" target="_blank" rel="noopener">📺 Où regarder ?</a>`}</div></div>`).join('')}`).join('')
           : `<p class="muted center empty">${tab === 'live' ? 'Aucun match en direct en ce moment' : 'Aucun match'}</p>`}
         <p class="muted small center">Mis à jour ${data.updated ? hhmm(data.updated) : ''} · actualisation automatique · source football-data.org</p>`;
     };
     body.onclick = e => {
+      const w = e.target.closest('.watch-link'); if (w && adReady !== false) { e.preventDefault(); showAd(w.href); return; }
       const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; draw(); return; }
       const l = e.target.closest('[data-l]'); if (l) { league = l.dataset.l; drawTable(); }
     };
