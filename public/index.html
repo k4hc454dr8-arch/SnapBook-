@@ -219,6 +219,43 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+/* ====== NOUVEAU DESIGN : cases flottantes + pages qui défilent ====== */
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 15% 20%,rgba(57,255,136,.16),transparent 70%),radial-gradient(35% 30% at 85% 30%,rgba(0,194,255,.14),transparent 70%),radial-gradient(40% 35% at 50% 90%,rgba(155,89,255,.13),transparent 70%);animation:bgmove 18s ease-in-out infinite alternate}
+@keyframes bgmove{to{transform:translate(4%,-3%) rotate(6deg)}}
+.pg-tabs{position:sticky;top:calc(env(safe-area-inset-top) + 64px);z-index:4;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(18,30,24,.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:5px;margin:6px 0 14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pg-tabs button{position:relative;z-index:1;background:none;border:0;color:var(--muted);font-weight:800;font-size:13px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:color .25s,transform .15s}
+.pg-tabs button span{font-size:20px;transition:transform .3s}
+.pg-tabs button.on{color:#03140a}.pg-tabs button.on span{transform:scale(1.15) translateY(-1px)}
+.pg-tabs button:active{transform:scale(.92)}
+.pg-ind{position:absolute;z-index:0;top:5px;bottom:5px;left:0;border-radius:14px;background:linear-gradient(135deg,var(--acc),#2fe0c0);box-shadow:0 6px 20px rgba(57,255,136,.45);transition:transform .35s cubic-bezier(.2,.9,.3,1.2),width .35s}
+.dot-n{position:absolute;top:2px;right:18%;background:var(--red);color:#fff;font-style:normal;font-size:10px;border-radius:99px;padding:1px 5px}
+.pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;align-items:flex-start}
+.pager::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 16px 10px;min-width:0}
+.pager.anim .page>*{animation:rise .5s cubic-bezier(.2,.9,.3,1) both}
+.pager.anim .page>*:nth-child(2){animation-delay:.06s}.pager.anim .page>*:nth-child(3){animation-delay:.12s}.pager.anim .page>*:nth-child(4){animation-delay:.18s}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.swipe-hint{opacity:.6;margin-top:4px}
+.tile{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.09);border-radius:22px;box-shadow:0 12px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .18s cubic-bezier(.2,.9,.3,1.3),box-shadow .2s;animation:float 6s ease-in-out infinite}
+.tiles .tile:nth-child(2n){animation-delay:-3s}.tiles .tile:nth-child(3n){animation-delay:-1.5s}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -4px}}
+.tile:active{transform:scale(.94);box-shadow:0 4px 14px rgba(57,255,136,.35),inset 0 0 0 1px rgba(57,255,136,.5)}
+.tile .ic{font-size:32px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));transition:transform .3s}
+.tile:active .ic{transform:scale(1.2) rotate(-8deg)}
+.hero-tile{display:block;width:100%;min-height:150px;margin-bottom:12px;padding:22px 18px;background:linear-gradient(135deg,rgba(15,80,45,.9),rgba(8,45,60,.9));border:1px solid rgba(57,255,136,.35);box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 30px rgba(57,255,136,.12)}
+.hero-tile::after{content:"⚽";position:absolute;right:-14px;bottom:-30px;font-size:140px;opacity:.13;animation:spin 20s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero-tile b{font-size:24px}.hero-tile .ic{font-size:42px}
+.hero-tile.violet{background:linear-gradient(135deg,rgba(80,30,140,.9),rgba(30,20,80,.9));border-color:rgba(170,110,255,.4)}
+.hero-tile.violet::after{content:"💬"}
+.hero-tile.blue{background:linear-gradient(135deg,rgba(10,60,120,.9),rgba(8,30,60,.9));border-color:rgba(0,194,255,.4)}
+.hero-tile.prem{background:linear-gradient(135deg,rgba(90,65,0,.95),rgba(30,20,0,.95));border-color:rgba(255,204,51,.5)}
+.hero-tile.prem::after{content:"👑"}
+.ripple{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.35),rgba(57,255,136,.15) 40%,transparent 70%);transform:scale(0);animation:ripple .65s ease-out;pointer-events:none;z-index:0}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+.m-card{border-radius:20px;box-shadow:0 10px 26px rgba(0,0,0,.3);transition:transform .15s}.m-card:active{transform:scale(.95)}
+.btn{transition:transform .15s,box-shadow .2s}.btn:active{transform:scale(.95)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .ad-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:20px}
 .ad-box{position:relative;width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
 .ad-box video,.ad-box img{width:100%;max-height:70vh;object-fit:contain;border-radius:16px;background:#000}
@@ -1301,25 +1338,73 @@ async function renderDashboard() {
       ? `<div class="challenge" style="border-color:var(--line)"><div>${av(pname(d.player_b))}<div><b>🏆 Tournoi : en attente que ${esc(pname(d.player_b))} soit prêt…</b><small>${esc(d.console)} · ${esc(d.game)} · écris-lui dans Messages</small></div></div><div class="ch-btns"><button class="btn sm ghost" data-tourn="${d.tournament_id}">Voir le tableau</button></div></div>`
       : `<div class="challenge" style="border-color:var(--line)"><div>${av(pname(d.player_b))}<div><b>En attente de ${esc(pname(d.player_b))}…</b><small>${esc(d.console)} · ${esc(d.game)} · mise ${d.stake}</small></div></div><div class="ch-btns"><button class="btn sm ghost" data-cancel="${d.id}">Annuler le défi</button></div></div>`).join('')}
     ${pushBanner()}
-    <div class="foot-slot">${footStripHTML(footData)}</div>
-    <div class="tiles">
-      ${tile('game', '🎮', 'Game', 'Choisis un joueur et lance un duel', 'main')}
-      ${tile('messages', '💬', unreadTotal() ? `Messages <span class="unread">${unreadTotal()}</span>` : 'Messages', unreadTotal() ? 'Tu as des messages non lus' : 'Discute avec les membres', 'main')}
-      ${tile('tournois', '🏆', 'Tournois', '4 ou 8 joueurs · cagnotte', 'main')}
-      ${tile('foot', '📺', 'Foot en direct', 'Tous les matchs et scores', 'main')}
-      ${tile('lives', '🟣', 'Lives Twitch', 'Les membres en direct', 'main')}
-      ${tile('register', '👥', 'Invitation', 'Inviter des amis')}
-      ${tile('ranking', '📈', 'Classement', 'Saison du mois · ELO')}
-      ${tile('accounts', '💰', 'Comptes', 'Qui doit quoi')}
-      ${tile('settings', '⚙️', 'Paramètres', 'Mon compte')}
-      ${tile('premium', '👑', me.profile.is_premium ? 'Premium actif' : 'Passer Premium', me.profile.is_premium ? 'Merci pour ton soutien !' : 'Badge doré, stats avancées…', 'main prem')}
-      ${tile('shame', '🚫', 'Mauvais payeurs', 'Exclus et retards', 'main')}
-      ${tile('avis', '⭐', 'Ton avis', 'Aide-nous à améliorer SnapBook', 'main')}
-      ${me.profile.is_admin ? tile('admin', '🛠️', 'Admin', 'Matchs, litiges, joueurs', 'main') : ''}
+    <nav class="pg-tabs">${PAGES.map((pg, i) => `<button data-pg="${i}" class="${i === dashPage ? 'on' : ''}"><span>${pg[0]}</span>${pg[1]}${pg[2] === 'social' && unreadTotal() ? `<i class="dot-n">${unreadTotal()}</i>` : ''}</button>`).join('')}<span class="pg-ind"></span></nav>
+    <div class="pager ${dashAnimated ? '' : 'anim'}">
+      <section class="page">
+        ${tile('game', '🎮', 'Game', 'Choisis un joueur et lance un duel', 'hero-tile')}
+        <div class="tiles">
+          ${tile('tournois', '🏆', 'Tournois', '4 ou 8 joueurs')}
+          ${tile('lives', '🟣', 'Lives Twitch', 'Membres en direct')}
+        </div>
+        <h3 class="sec">🔴 Matchs en cours</h3>
+        ${live.length ? live.map(duelRow).join('') : '<p class="muted center empty">Aucun match en cours pour l\'instant</p>'}
+      </section>
+      <section class="page">
+        ${tile('messages', '💬', unreadTotal() ? `Messages <span class="unread">${unreadTotal()}</span>` : 'Messages', unreadTotal() ? 'Tu as des messages non lus' : 'Discute avec les membres', 'hero-tile violet')}
+        <div class="tiles">
+          ${tile('ranking', '📈', 'Classement', 'Saison · ELO')}
+          ${tile('register', '👥', 'Invitation', 'Inviter des amis')}
+          ${tile('avis', '⭐', 'Ton avis', 'Améliore SnapBook')}
+          ${tile('shame', '🚫', 'Mauvais payeurs', 'Exclus et retards')}
+        </div>
+      </section>
+      <section class="page">
+        <div class="foot-slot">${footStripHTML(footData)}</div>
+        ${tile('foot', '📺', 'Foot en direct', 'Tous les matchs, scores et classements', 'hero-tile blue')}
+      </section>
+      <section class="page">
+        ${tile('premium', '👑', me.profile.is_premium ? 'Premium actif' : 'Passer Premium', me.profile.is_premium ? 'Merci pour ton soutien !' : 'Badge doré, stats avancées…', 'hero-tile prem')}
+        <div class="tiles">
+          ${tile('accounts', '💰', 'Comptes', 'Qui doit quoi')}
+          ${tile('settings', '⚙️', 'Paramètres', 'Mon compte')}
+          ${me.profile.is_admin ? tile('admin', '🛠️', 'Admin', 'Matchs, litiges') : ''}
+        </div>
+      </section>
     </div>
-    <h3 class="sec">🔴 Matchs en cours</h3>
-    ${live.length ? live.map(duelRow).join('') : '<p class="muted center empty">Aucun match en cours pour l\'instant</p>'}`;
+    <p class="muted small center swipe-hint">👆 Fais glisser vers la gauche ou la droite</p>`;
+  setupPager(); dashAnimated = true;
 }
+
+// ======================= PAGES QUI DÉFILENT =======================
+const PAGES = [['🎮', 'Jouer', 'play'], ['💬', 'Social', 'social'], ['⚽', 'Foot', 'foot'], ['👤', 'Moi', 'me']];
+let dashPage = 0, dashAnimated = false;
+function setupPager() {
+  const pager = $('.pager'), tabs = $('.pg-tabs'); if (!pager || !tabs) return;
+  const ind = $('.pg-ind', tabs), btns = [...tabs.querySelectorAll('[data-pg]')];
+  const moveInd = i => { const b = btns[i]; if (!b) return; ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; btns.forEach((x, j) => x.classList.toggle('on', j === i)); };
+  requestAnimationFrame(() => { pager.scrollLeft = dashPage * pager.clientWidth; moveInd(dashPage); });
+  let t;
+  pager.onscroll = () => {
+    const i = Math.round(pager.scrollLeft / pager.clientWidth);
+    if (i !== dashPage) { dashPage = i; moveInd(i); try { navigator.vibrate && navigator.vibrate(8); } catch { } }
+    clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem('snap_page', String(dashPage)); } catch { } }, 300);
+  };
+  tabs.onclick = e => { const b = e.target.closest('[data-pg]'); if (!b) return; const i = Number(b.dataset.pg); pager.scrollTo({ left: i * pager.clientWidth, behavior: 'smooth' }); dashPage = i; moveInd(i); };
+}
+try { dashPage = Math.min(3, Number(localStorage.getItem('snap_page') || 0)); } catch { }
+window.addEventListener('resize', () => { const p = $('.pager'); if (p) p.scrollLeft = dashPage * p.clientWidth; });
+
+// Effet « vague » quand on appuie sur une case ou un bouton
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.tile, .btn, .m-card, .rk-row, .p-row, .fs-card');
+  if (!el) return;
+  const r = el.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+  const w = document.createElement('span'); w.className = 'ripple';
+  w.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  el.style.overflow = 'hidden';
+  el.appendChild(w); setTimeout(() => w.remove(), 650);
+}, { passive: true });
 
 const OPEN = { tournois: openTournaments, avis: openFeedback, messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
 $('#dash').addEventListener('click', async e => {
