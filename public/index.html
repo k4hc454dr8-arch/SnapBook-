@@ -219,6 +219,18 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+.fav{background:none;border:0;color:#ffcc33;font-size:18px;padding:0 4px;line-height:1;transition:transform .2s}.fav:active{transform:scale(1.4)}
+.fav:not(.on){color:var(--muted)}
+.p-row,.mm-row{position:relative}
+.on-dot{position:absolute;left:44px;top:42px;width:13px;height:13px;border-radius:50%;background:#39ff88;border:2px solid var(--bg);box-shadow:0 0 10px #39ff88;animation:pulse 1.8s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(57,255,136,.15)}}
+.mm-row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;margin-bottom:8px}
+.mm-row.on{border-color:rgba(57,255,136,.45);box-shadow:0 0 20px rgba(57,255,136,.12)}
+.mm-row .p-txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.mm-btns{display:flex;gap:6px}
+.mm-me{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(15,80,45,.8),rgba(8,45,60,.8));border:1px solid rgba(57,255,136,.35)}
+.mm-me span{font-size:12px;color:var(--muted)}.mm-me b{font-size:18px}
+.g-match{margin-bottom:10px}
 /* ====== NOUVEAU DESIGN : cases flottantes + pages qui défilent ====== */
 body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 15% 20%,rgba(57,255,136,.16),transparent 70%),radial-gradient(35% 30% at 85% 30%,rgba(0,194,255,.14),transparent 70%),radial-gradient(40% 35% at 50% 90%,rgba(155,89,255,.13),transparent 70%);animation:bgmove 18s ease-in-out infinite alternate}
 @keyframes bgmove{to{transform:translate(4%,-3%) rotate(6deg)}}
@@ -429,7 +441,7 @@ function compress(file, max = 1400, quality = 0.8) {
 }
 function playerRow(p, sub) {
   const s = sub || (p.twitch ? '📺 twitch.tv/' + p.twitch : '');
-  return `<button class="p-row" data-user="${p.id}">${av(p.username)}<div class="p-txt"><b>${p.is_premium ? '<span class="crown">👑</span> ' : ''}${esc(p.username)}${p.is_admin ? ' <span class="tag-admin">ADMIN</span>' : ''}</b><small>${esc(s)}</small></div><span class="chev">›</span></button>`;
+  return `<button class="p-row" data-user="${p.id}">${av(p.username)}${online.has(p.id) ? '<i class="on-dot"></i>' : ''}<div class="p-txt"><b>${p.is_premium ? '<span class="crown">👑</span> ' : ''}${esc(p.username)}${p.is_admin ? ' <span class="tag-admin">ADMIN</span>' : ''}</b><small>${esc(s)}</small></div><span class="chev">›</span></button>`;
 }
 function duelRow(d) {
   return `<button class="live-row" data-live="${d.id}"><div class="lr-players"><span>${esc(pname(d.player_a))}</span><b>${d.score_a} - ${d.score_b}</b><span>${esc(pname(d.player_b))}</span></div><small>🔴 ${esc(d.console)} · ${esc(d.game)} · ${d.tournament_id ? '🏆 Tournoi' : 'mise ' + d.stake}${d.status === 'dispute' ? ' · ⚖️ litige' : ''}</small></button>`;
@@ -1077,8 +1089,8 @@ async function onSession(session) {
     if (!data) { show('setup'); return; }
     if (data.is_banned) { toast("Ton compte a été exclu par l'admin", 5000); await sb.auth.signOut(); return; }
     me.profile = data;
-    await loadPlayers(); await loadUnread();
-    show('app'); startRealtime(); renderDashboard();
+    await loadPlayers(); await loadUnread(); loadFavs();
+    show('app'); startRealtime(); startPresence(); renderDashboard();
     if (!me.profile.rules_accepted_at) setTimeout(() => openRules(true), 400);
     syncPush();
     const refreshFoot = async () => { await loadFoot(true); const slot = $('.foot-slot'); if (slot) slot.innerHTML = footStripHTML(footData); };
@@ -1173,6 +1185,24 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 window.addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
 renderInstall();
+
+// ======================= ÉQUIPES FAVORITES =======================
+let favTeams = new Map();   // id -> { team_name, crest }
+async function loadFavs() {
+  if (!me) return;
+  try { const { data } = await sb.from('fav_teams').select('*').eq('user_id', me.id); favTeams = new Map((data || []).map(f => [f.team_id, f])); } catch { }
+}
+const favBtn = (id, name, crestUrl) => id ? `<button class="fav ${favTeams.has(id) ? 'on' : ''}" data-fav="${id}" data-name="${esc(name)}" data-crest="${esc(crestUrl || '')}" aria-label="Suivre">${favTeams.has(id) ? '★' : '☆'}</button>` : '';
+async function toggleFav(b) {
+  if (guest || !me) return needAccount();
+  const id = Number(b.dataset.fav);
+  try {
+    const on = await rpc('toggle_fav_team', { p_team: id, p_name: b.dataset.name, p_crest: b.dataset.crest });
+    if (on) { favTeams.set(id, { team_name: b.dataset.name, crest: b.dataset.crest }); toast(`⭐ Tu suis ${b.dataset.name} : notification à chaque but`); if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') setTimeout(() => toast('🔔 Active les notifications dans Paramètres pour être prévenu', 4000), 2500); }
+    else { favTeams.delete(id); toast(`Tu ne suis plus ${b.dataset.name}`); }
+    document.querySelectorAll(`[data-fav="${id}"]`).forEach(x => { x.classList.toggle('on', on); x.textContent = on ? '★' : '☆'; });
+  } catch { }
+}
 
 // ======================= PUB (avant « Où regarder ? ») =======================
 // Pour changer la pub : remplace le fichier public/pub.mp4 (ou pub.jpg avec AD_FILE=pub.jpg dans Railway).
@@ -1275,7 +1305,15 @@ function startRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_players' }, p => emit('tournament', p.new))
     .subscribe();
 }
-function stopRealtime() { if (channel) { sb.removeChannel(channel); channel = null; } }
+function stopRealtime() { if (channel) { sb.removeChannel(channel); channel = null; } if (presence) { sb.removeChannel(presence); presence = null; } online = new Set(); }
+// Qui est connecté en ce moment
+let presence = null, online = new Set();
+function startPresence() {
+  if (presence || !me) return;
+  presence = sb.channel('snapbook-presence', { config: { presence: { key: me.id } } });
+  presence.on('presence', { event: 'sync' }, () => { online = new Set(Object.keys(presence.presenceState())); emit('presence'); refreshDashboard(); })
+    .subscribe(async st => { if (st === 'SUBSCRIBED') { try { await presence.track({ at: Date.now() }); } catch { } } });
+}
 function emit(type, row) { listeners.forEach(fn => { try { fn(type, row); } catch (e) { console.error(e); } }); }
 
 function onDuel(d) {
@@ -1348,8 +1386,10 @@ async function renderDashboard() {
       <section class="page">
         ${tile('game', '🎮', 'Game', 'Choisis un joueur et lance un duel', 'hero-tile')}
         <div class="tiles">
+          ${tile('match', '🎯', 'Adversaire', online.size > 1 ? `${online.size - 1} en ligne` : 'Par niveau ELO')}
           ${tile('tournois', '🏆', 'Tournois', '4 ou 8 joueurs')}
           ${tile('lives', '🟣', 'Lives Twitch', 'Membres en direct')}
+          ${tile('favs', '⭐', 'Mes équipes', 'Notifs de buts')}
         </div>
         <h3 class="sec">🔴 Matchs en cours</h3>
         ${live.length ? live.map(duelRow).join('') : '<p class="muted center empty">Aucun match en cours pour l\'instant</p>'}
@@ -1411,7 +1451,7 @@ document.addEventListener('pointerdown', e => {
   el.appendChild(w); setTimeout(() => w.remove(), 650);
 }, { passive: true });
 
-const OPEN = { tournois: openTournaments, avis: openFeedback, messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
+const OPEN = { favs: () => openFoot('fav'), match: openMatchmaking, tournois: openTournaments, avis: openFeedback, messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
 $('#dash').addEventListener('click', async e => {
   const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel],[data-tourn]');
   if (!t) return;
@@ -1469,9 +1509,9 @@ function footStripHTML(data) {
       <div class="fs-row"><span>${crest(m.homeCrest)}${esc(m.home)}</span><b>${sc(m.scoreHome)}</b></div>
       <div class="fs-row"><span>${crest(m.awayCrest)}${esc(m.away)}</span><b>${sc(m.scoreAway)}</b></div></button>`).join('')}</div>`;
 }
-function openFoot() {
+function openFoot(startTab) {
   if (windows.some(w => w.key === 'foot')) return;
-  let tab = 'live';
+  let tab = typeof startTab === 'string' ? startTab : 'live';
   openWin('Foot en direct', (body, win) => {
     const LEAGUES = [['FL1', 'Ligue 1'], ['PL', 'Premier League'], ['PD', 'Liga'], ['SA', 'Serie A'], ['BL1', 'Bundesliga'], ['CL', 'Ligue des champions'], ['DED', 'Eredivisie'], ['PPL', 'Portugal']];
     let league = 'FL1';
@@ -1479,7 +1519,18 @@ function openFoot() {
           <button data-t="live" class="${tab === 'live' ? 'on' : ''}">🔴 Direct</button>
           <button data-t="today" class="${tab === 'today' ? 'on' : ''}">Aujourd'hui</button>
           <button data-t="next" class="${tab === 'next' ? 'on' : ''}">Demain</button>
-          <button data-t="table" class="${tab === 'table' ? 'on' : ''}">🏆</button></div>`;
+          <button data-t="table" class="${tab === 'table' ? 'on' : ''}">🏆</button>
+          <button data-t="fav" class="${tab === 'fav' ? 'on' : ''}">⭐</button></div>`;
+    const drawFav = async () => {
+      await loadFavs();
+      const data = await loadFoot();
+      const mine = [...favTeams.entries()];
+      const ms = (data?.matches || []).filter(m => favTeams.has(m.homeId) || favTeams.has(m.awayId));
+      body.innerHTML = tabsHTML() + `<div class="info small">⭐ <b>Mes équipes</b> : tu reçois une notification à chaque <b>but</b>, au <b>coup d'envoi</b> et à la <b>fin du match</b>. Touche ☆ à côté d'une équipe (dans les matchs ou le classement 🏆) pour la suivre. 10 équipes maximum.</div>
+        ${mine.length ? mine.map(([id, f]) => `<div class="p-row">${crest(f.crest)}<div class="p-txt"><b>${esc(f.team_name)}</b><small>Notifications activées</small></div>${favBtn(id, f.team_name, f.crest)}</div>`).join('') : '<p class="muted center empty">Tu ne suis aucune équipe pour l\'instant</p>'}
+        ${ms.length ? `<h3 class="sec">📅 Leurs matchs</h3>` + footSort(ms).map(m => `<div class="fm ${FOOT_LIVE.includes(m.status) ? 'live' : ''}"><div class="fm-time">${esc(footTime(m))}</div><div class="fm-teams"><div>${crest(m.homeCrest)}${esc(m.home)}</div><div>${crest(m.awayCrest)}${esc(m.away)}</div></div><div class="fm-score"><div>${sc(m.scoreHome)}</div><div>${sc(m.scoreAway)}</div></div></div>`).join('') : ''}
+        <p class="muted small center">Scores fournis par football-data.org (version gratuite, avec quelques minutes de décalage).</p>`;
+    };
     const drawTable = async () => {
       body.innerHTML = tabsHTML() + `<div class="chips small">${LEAGUES.map(([c, n]) => `<button class="chip ${c === league ? 'on' : ''}" data-l="${c}">${n}</button>`).join('')}</div><div class="st-box"><p class="muted center pad">Chargement du classement…</p></div>`;
       let d; try { d = await (await fetch('/api/standings?c=' + league)).json(); } catch { d = { error: 'Connexion impossible', table: [] }; }
@@ -1487,11 +1538,12 @@ function openFoot() {
       if (d.enabled === false) { box.innerHTML = '<p class="muted center pad">Ajoute la variable FOOTBALL_DATA_KEY dans Railway.</p>'; return; }
       if (!d.table?.length) { box.innerHTML = `<p class="muted center pad">${d.error ? '⚠️ ' + esc(d.error) : 'Classement indisponible'}</p>`; return; }
       box.innerHTML = `<div class="card pad"><table class="st-table"><tr><th>#</th><th>Équipe</th><th>J</th><th>Diff</th><th>Pts</th></tr>
-        ${d.table.map(t => `<tr><td class="pos">${t.position}</td><td class="tm">${crest(t.crest)}${esc(t.team)}</td><td>${t.played}</td><td>${t.gd > 0 ? '+' : ''}${t.gd}</td><td class="pts">${t.points}</td></tr>`).join('')}</table></div>
+        ${d.table.map(t => `<tr><td class="pos">${t.position}</td><td class="tm">${crest(t.crest)}${esc(t.team)} ${favBtn(t.id, t.team, t.crest)}</td><td>${t.played}</td><td>${t.gd > 0 ? '+' : ''}${t.gd}</td><td class="pts">${t.points}</td></tr>`).join('')}</table></div>
         <p class="muted small center">Source football-data.org</p>`;
     };
     const draw = async force => {
       if (tab === 'table') return drawTable();
+      if (tab === 'fav') return drawFav();
       const data = await loadFoot(force);
       if (!data?.enabled) { body.innerHTML = '<p class="muted center pad">Le direct foot n\'est pas encore activé. Ajoute la variable FOOTBALL_DATA_KEY dans Railway.</p>'; return; }
       if (data.error && !data.matches.length) { body.innerHTML = `<p class="muted center pad">⚠️ ${esc(data.error)}</p>`; return; }
@@ -1507,11 +1559,12 @@ function openFoot() {
           <button data-t="live" class="${tab === 'live' ? 'on' : ''}">🔴 Direct (${nLive})</button>
           <button data-t="today" class="${tab === 'today' ? 'on' : ''}">Aujourd'hui</button>
           <button data-t="next" class="${tab === 'next' ? 'on' : ''}">Demain</button>
-          <button data-t="table" class="${tab === 'table' ? 'on' : ''}">🏆</button></div>
+          <button data-t="table" class="${tab === 'table' ? 'on' : ''}">🏆</button>
+          <button data-t="fav" class="${tab === 'fav' ? 'on' : ''}">⭐</button></div>
         ${Object.keys(groups).length ? Object.entries(groups).map(([c, g]) => `<div class="comp-h">${g.emblem ? `<img src="${esc(g.emblem)}" alt="">` : ''}${esc(c)}</div>
           ${g.items.map(m => `<div class="fm ${FOOT_LIVE.includes(m.status) ? 'live' : ''}">
             <div class="fm-time">${esc(footTime(m))}</div>
-            <div class="fm-teams"><div>${crest(m.homeCrest)}${esc(m.home)}</div><div>${crest(m.awayCrest)}${esc(m.away)}</div></div>
+            <div class="fm-teams"><div>${crest(m.homeCrest)}${esc(m.home)} ${favBtn(m.homeId, m.home, m.homeCrest)}</div><div>${crest(m.awayCrest)}${esc(m.away)} ${favBtn(m.awayId, m.away, m.awayCrest)}</div></div>
             <div class="fm-score"><div>${sc(m.scoreHome)}</div><div>${sc(m.scoreAway)}</div></div>
             <div class="fm-links">${m.status === 'FINISHED'
               ? `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.home + ' ' + m.away + ' résumé')}" target="_blank" rel="noopener">🎬 Résumé</a>`
@@ -1520,6 +1573,7 @@ function openFoot() {
         <p class="muted small center">Mis à jour ${data.updated ? hhmm(data.updated) : ''} · actualisation automatique · source football-data.org</p>`;
     };
     body.onclick = e => {
+      const fv = e.target.closest('[data-fav]'); if (fv) { toggleFav(fv).then(() => { if (tab === 'fav') draw(); }); return; }
       const w = e.target.closest('.watch-link'); if (w && adReady !== false) { e.preventDefault(); showAd(w.href); return; }
       const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; draw(); return; }
       const l = e.target.closest('[data-l]'); if (l) { league = l.dataset.l; drawTable(); }
@@ -1533,17 +1587,50 @@ function openFoot() {
 // ======================= GAME : liste des joueurs =======================
 function openGame() {
   openWin('Game', async body => {
-    body.innerHTML = `<input class="input g-search" placeholder="🔎 Rechercher un joueur…" autocomplete="off" autocapitalize="off"><div class="g-list"><p class="muted center">Chargement…</p></div>`;
+    body.innerHTML = `<button class="btn big g-match">🎯 Trouve-moi un adversaire</button><input class="input g-search" placeholder="🔎 Rechercher un joueur…" autocomplete="off" autocapitalize="off"><div class="g-list"><p class="muted center">Chargement…</p></div>`;
+    $('.g-match', body).onclick = () => openMatchmaking();
     await loadPlayers();
     const draw = () => {
       const t = $('.g-search', body).value.trim().toLowerCase();
       const list = Object.values(players)
         .filter(p => p.id !== me.id && !p.is_banned && (!t || p.username.toLowerCase().includes(t)))
-        .sort((a, b) => a.username.localeCompare(b.username));
+        .sort((a, b) => (online.has(b.id) - online.has(a.id)) || a.username.localeCompare(b.username));
       $('.g-list', body).innerHTML = list.length ? list.map(p => playerRow(p)).join('') : '<p class="muted center empty">Aucun joueur trouvé</p>';
     };
     $('.g-search', body).oninput = draw; draw();
     $('.g-list', body).onclick = e => { const r = e.target.closest('[data-user]'); if (r) openDuel(r.dataset.user); };
+  });
+}
+
+// ======================= TROUVE-MOI UN ADVERSAIRE =======================
+function openMatchmaking() {
+  openWin('Trouver un adversaire', (body, win) => {
+    async function draw() {
+      const elos = await getElo(true);
+      if (!body.isConnected) return;
+      const eloOf = id => (elos.find(r => r.user_id === id) || { elo: 1000, played: 0 });
+      const mine = eloOf(me.id);
+      const list = Object.values(players).filter(p => p.id !== me.id && !p.is_banned)
+        .map(p => ({ p, e: eloOf(p.id), on: online.has(p.id) }))
+        .map(x => ({ ...x, diff: Math.abs(x.e.elo - mine.elo) }))
+        .sort((a, b) => (b.on - a.on) || a.diff - b.diff);
+      const match = x => x.diff <= 100 ? '🔥 Même niveau' : x.diff <= 250 ? '⚖️ Niveau proche' : x.e.elo > mine.elo ? '💪 Plus fort que toi' : '😎 Moins fort que toi';
+      const row = x => { const [, ic, nm] = eloTier(x.e.elo); return `<div class="mm-row ${x.on ? 'on' : ''}">${av(x.p.username)}${x.on ? '<i class="on-dot"></i>' : ''}<div class="p-txt"><b>${esc(x.p.username)}</b><small>${ic} ${nm} · ELO ${x.e.elo} · ${match(x)}</small><small class="${x.on ? 'acc' : 'muted'}">${x.on ? '🟢 En ligne maintenant' : '⚪ Hors ligne'}</small></div><div class="mm-btns"><button class="btn sm" data-duel="${x.p.id}">⚔️</button><button class="btn sm ghost" data-chat="${x.p.id}">💬</button></div></div>`; };
+      const on = list.filter(x => x.on), off = list.filter(x => !x.on).slice(0, 10);
+      const [, ic, nm] = eloTier(mine.elo);
+      body.innerHTML = `<div class="mm-me"><span>Ton niveau</span><b>${ic} ${nm} · ELO ${mine.elo}</b></div>
+        ${on.length ? `<button class="btn big mm-best" data-duel="${on[0].p.id}">🎯 Défier ${esc(on[0].p.username)} (${match(on[0])})</button>` : ''}
+        <h3 class="sec">🟢 En ligne maintenant (${on.length})</h3>
+        ${on.length ? on.map(row).join('') : '<p class="muted center empty">Personne d\'autre n\'est connecté pour l\'instant. Écris à un joueur ci-dessous pour le motiver 💬</p>'}
+        <h3 class="sec">⚪ Proches de ton niveau</h3>
+        ${off.map(row).join('') || '<p class="muted small">Aucun autre joueur</p>'}`;
+    }
+    body.onclick = e => {
+      const d = e.target.closest('[data-duel]'); if (d) return openDuel(d.dataset.duel);
+      const c = e.target.closest('[data-chat]'); if (c) return openChat(c.dataset.chat);
+    };
+    listen(win, type => { if (type === 'presence') draw(); });
+    body.innerHTML = '<p class="muted center">Recherche des joueurs…</p>'; draw();
   });
 }
 
