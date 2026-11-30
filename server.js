@@ -14,6 +14,8 @@ app.get('/config.js', (req, res) => {
     key: process.env.SUPABASE_ANON_KEY || '',
     premiumLink: process.env.STRIPE_PAYMENT_LINK || '',
     premiumPrice: process.env.PREMIUM_PRICE || '5,99 €/mois',
+    adFile: process.env.AD_FILE || 'pub.mp4',
+    adLink: process.env.AD_LINK || '',
     portalLink: process.env.STRIPE_PORTAL_LINK || '',
     vapidPublic: process.env.VAPID_PUBLIC_KEY || ''
   };
