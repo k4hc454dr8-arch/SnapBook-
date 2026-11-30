@@ -428,6 +428,97 @@ textarea.input{min-height:120px;flex-shrink:0;resize:vertical}
 .form .W{background:var(--acc);color:#03140a}.form .L{background:var(--red);color:#fff}.form .D{background:#556;color:#fff}
 .tile.prem{background:linear-gradient(135deg,#3b2a00,#1a1300);border-color:#8a6d00}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom));background:#eef7f1;color:#07120c;padding:13px 18px;border-radius:14px;font-weight:700;z-index:100;max-width:92%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14px}
+/* ====== FOND 3D NÉON + BOUTONS 3D ====== */
+html{background:#05010d}body{background:transparent!important}
+/* Ciel : halo violet à l'horizon + soleil néon + étoiles */
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;transform:none;animation:starTwinkle 6s ease-in-out infinite alternate;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 28% 8%,#00e6ff,transparent),radial-gradient(1.5px 1.5px at 46% 22%,#fff,transparent),radial-gradient(1px 1px at 63% 12%,#ff2fd6,transparent),radial-gradient(1.5px 1.5px at 81% 26%,#fff,transparent),radial-gradient(1px 1px at 92% 6%,#39ff88,transparent),radial-gradient(1px 1px at 6% 36%,#fff,transparent),radial-gradient(1px 1px at 72% 40%,#00e6ff,transparent),
+    radial-gradient(circle at 50% 58%,rgba(255,47,214,.55) 0,rgba(255,122,24,.25) 9%,transparent 18%),
+    radial-gradient(70% 30% at 50% 60%,rgba(140,40,255,.45),transparent 70%),
+    radial-gradient(50% 40% at 15% 15%,rgba(0,230,255,.12),transparent 70%),
+    radial-gradient(50% 40% at 85% 20%,rgba(255,47,214,.12),transparent 70%),
+    linear-gradient(#05010d 0%,#0b0224 55%,#05010d 100%)}
+@keyframes starTwinkle{to{opacity:.8}}
+/* Sol : grille néon en perspective 3D qui avance */
+body::after{content:"";position:fixed;left:-60%;right:-60%;bottom:-2%;height:46vh;z-index:-1;pointer-events:none;
+  background:
+    linear-gradient(rgba(255,47,214,.9) 2px,transparent 2px),
+    linear-gradient(90deg,rgba(0,230,255,.85) 2px,transparent 2px);
+  background-size:60px 60px;
+  transform:perspective(260px) rotateX(62deg);transform-origin:50% 100%;
+  -webkit-mask-image:linear-gradient(transparent 0%,#000 55%);mask-image:linear-gradient(transparent 0%,#000 55%);
+  filter:drop-shadow(0 0 4px #ff2fd6);opacity:.55;animation:floor3d 2.2s linear infinite}
+@keyframes floor3d{to{background-position:0 60px,0 0}}
+@media (prefers-reduced-motion:reduce){body::after,body::before{animation:none}}
+
+/* Losanges : bloc 3D épais + fond grille néon de leur couleur */
+.dt-in{
+  --edge:color-mix(in srgb,var(--c) 45%,#000);
+  background:
+    radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--c) 38%,transparent),transparent 60%),
+    linear-gradient(135deg,color-mix(in srgb,var(--c) 30%,#0a001e) 0%,#0a001e 55%,color-mix(in srgb,var(--c) 18%,#000) 100%);
+  box-shadow:
+    inset 3px 3px 0 rgba(255,255,255,.18),inset -4px -4px 10px rgba(0,0,0,.55),inset 0 0 22px color-mix(in srgb,var(--c) 45%,transparent),
+    1px 1px 0 var(--edge),2px 2px 0 var(--edge),3px 3px 0 var(--edge),4px 4px 0 var(--edge),5px 5px 0 var(--edge),6px 6px 0 var(--edge),7px 7px 0 var(--edge),
+    9px 9px 18px rgba(0,0,0,.7),0 0 22px var(--c);
+  animation:neon3d 3s ease-in-out infinite}
+/* fond 3D dans chaque bouton : grille en perspective de sa couleur */
+.dt-in::after{content:"";position:absolute;inset:-40%;pointer-events:none;opacity:.5;
+  background:linear-gradient(color-mix(in srgb,var(--c) 70%,transparent) 1.5px,transparent 1.5px),linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,transparent) 1.5px,transparent 1.5px);
+  background-size:18px 18px;transform:rotate(-45deg) perspective(120px) rotateX(55deg) translateY(30%);
+  -webkit-mask-image:linear-gradient(transparent 20%,#000 75%);mask-image:linear-gradient(transparent 20%,#000 75%);
+  animation:btnGrid 2.5s linear infinite}
+@keyframes btnGrid{to{background-position:0 18px,0 0}}
+/* reflet brillant en haut */
+.dt-in::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(135deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.06) 30%,transparent 45%)}
+@keyframes neon3d{50%{box-shadow:
+    inset 3px 3px 0 rgba(255,255,255,.18),inset -4px -4px 10px rgba(0,0,0,.55),inset 0 0 30px color-mix(in srgb,var(--c) 60%,transparent),
+    1px 1px 0 var(--edge),2px 2px 0 var(--edge),3px 3px 0 var(--edge),4px 4px 0 var(--edge),5px 5px 0 var(--edge),6px 6px 0 var(--edge),7px 7px 0 var(--edge),
+    9px 9px 18px rgba(0,0,0,.7),0 0 36px var(--c)}}
+.dt-c{transform:translateY(-3px)}
+.dt-c .ic{filter:drop-shadow(0 4px 0 rgba(0,0,0,.6)) drop-shadow(0 0 8px var(--c))}
+.dt-c b{text-shadow:0 2px 0 var(--edge,#000),0 3px 0 rgba(0,0,0,.6),0 0 8px var(--c)}
+/* appui : le bloc s'enfonce */
+.dt:active .dt-in{animation:none;transform:rotate(45deg) translate(5px,5px) scale(.94);
+  box-shadow:inset 0 0 36px var(--c),inset 3px 3px 10px rgba(0,0,0,.6),1px 1px 0 var(--edge),2px 2px 0 var(--edge),0 0 10px var(--c)}
+.dt:active .dt-c{transform:translateY(5px) scale(.92)}
+
+/* Onglets JOUER / SOCIAL / FOOT / MOI en 3D */
+.pg-tabs button{background:linear-gradient(180deg,rgba(255,122,24,.28),rgba(10,0,30,.85) 70%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.2),inset 0 0 10px rgba(255,122,24,.3),0 5px 0 #7a3200,0 7px 12px rgba(0,0,0,.6),0 0 14px rgba(255,122,24,.5);transform:translateY(-3px)}
+.pg-tabs button.on{background:linear-gradient(180deg,#ffa04d,#ff7a18);transform:translateY(1px);
+  box-shadow:inset 0 3px 8px rgba(0,0,0,.35),0 1px 0 #7a3200,0 0 24px #ff7a18}
+.pg-tabs button:active{transform:translateY(2px) scale(.96);box-shadow:inset 0 5px 12px rgba(0,0,0,.6),0 0 0 #7a3200,0 0 8px #ff7a18}
+
+/* Cartes « Tu dois / On te doit » en 3D */
+.m-card{--mc:#00e6ff;background:linear-gradient(160deg,color-mix(in srgb,var(--mc) 18%,#0a001e),rgba(10,0,30,.9) 60%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.15),inset 0 0 16px color-mix(in srgb,var(--mc) 25%,transparent),0 6px 0 color-mix(in srgb,var(--mc) 40%,#000),0 10px 20px rgba(0,0,0,.6),0 0 16px color-mix(in srgb,var(--mc) 55%,transparent)}
+.m-card.neg{--mc:#ff2fd6}.m-card.pos{--mc:#39ff88}
+.m-card:active{transform:translateY(5px) scale(.98);box-shadow:inset 0 5px 14px rgba(0,0,0,.5),0 1px 0 color-mix(in srgb,var(--mc) 40%,#000),0 0 10px var(--mc)}
+
+/* Bouton Comptes + barre de niveau en 3D */
+.top-btn{background:linear-gradient(180deg,rgba(0,230,255,.18),rgba(10,0,30,.9));border:1.5px solid #00e6ff;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 4px 0 #005a66,0 6px 12px rgba(0,0,0,.6),0 0 12px rgba(0,230,255,.45);transform:translateY(-2px);transition:transform .1s,box-shadow .1s}
+.top-btn:active{transform:translateY(2px);box-shadow:inset 0 4px 10px rgba(0,0,0,.6),0 0 0 #005a66,0 0 8px #00e6ff}
+.xp-mini{box-shadow:inset 0 2px 0 rgba(255,255,255,.15),0 4px 0 #6b5a00,0 6px 12px rgba(0,0,0,.5),0 0 12px rgba(255,225,77,.4);transform:translateY(-2px)}
+.xp-mini:active{transform:translateY(2px);box-shadow:inset 0 3px 8px rgba(0,0,0,.5),0 0 8px #ffe14d}
+#sos{box-shadow:inset 3px 3px 0 rgba(255,255,255,.15),0 6px 0 #6b0a5a,0 10px 20px rgba(0,0,0,.6),0 0 18px #ff2fd6}
+/* Compte dépôt */
+.depot-card{grid-column:span 2;--mc:#ffe14d;display:flex;flex-direction:column}
+.depot-card.pos{--mc:#39ff88}.depot-card.neg{--mc:#ff2fd6}
+.depot-card b{font-size:30px;color:var(--mc);text-shadow:0 0 12px var(--mc)}
+.depot-card em{font-style:normal;font-size:12px;color:var(--muted)}
+.dep-hero{--mc:#ffe14d;text-align:center;padding:22px 14px;border-radius:22px;border:2px solid var(--mc);display:flex;flex-direction:column;gap:4px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--mc) 22%,#0a001e),rgba(10,0,30,.9) 65%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.15),0 6px 0 color-mix(in srgb,var(--mc) 40%,#000),0 10px 20px rgba(0,0,0,.6),0 0 22px color-mix(in srgb,var(--mc) 60%,transparent)}
+.dep-hero.pos{--mc:#39ff88}.dep-hero.neg{--mc:#ff2fd6}
+.dep-hero small,.dep-hero span{color:var(--muted);font-size:12px}
+.dep-hero b{font-size:46px;font-weight:900;color:var(--mc);text-shadow:0 3px 0 rgba(0,0,0,.6),0 0 16px var(--mc)}
+.dep-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;margin-bottom:8px;background:rgba(10,0,30,.75);border:1.5px solid var(--dc,#00e6ff);box-shadow:0 4px 0 color-mix(in srgb,var(--dc,#00e6ff) 35%,#000),0 0 10px color-mix(in srgb,var(--dc,#00e6ff) 40%,transparent)}
+.dep-row.pos{--dc:#39ff88}.dep-row.neg{--dc:#ff2fd6}
+.dep-row .p-txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.dep-amt{font-weight:900;font-size:18px;color:var(--dc);text-shadow:0 0 8px var(--dc)}
 </style>
 </head>
 <body>
@@ -1432,7 +1523,7 @@ function onDuel(d) {
     if (d.status === 'finished') {
       const opp = d.player_a === me.id ? d.player_b : d.player_a;
       if (d.tournament_id) toast(d.winner === me.id ? `🏆 Victoire contre ${pname(opp)} ! Tu passes au tour suivant` : `😤 Éliminé par ${pname(opp)}`, 6000);
-      else toast(!d.winner ? '🤝 Match nul, personne ne paie' : d.winner === me.id ? `🏆 Victoire ! ${pname(opp)} te doit ${d.stake}` : `😤 Défaite… tu dois ${d.stake} à ${pname(opp)} sous 48 h`, 6000);
+      else toast(!d.winner ? '🤝 Match nul, personne ne paie' : d.winner === me.id ? `🏆 Victoire ! +${d.stake} sur ton compte dépôt 🏦 (${pname(opp)} te doit ${d.stake})` : `😤 Défaite… −${d.stake} sur ton compte dépôt 🏦 (tu dois ${d.stake} à ${pname(opp)} sous 48 h)`, 6000);
     }
   }
   emit('duel', d); refreshDashboard();
@@ -1447,12 +1538,14 @@ async function renderDashboard() {
   if (!me?.profile) return;
   if (Date.now() - lastSanction > 60000) { lastSanction = Date.now(); try { const { data } = await sb.rpc('apply_sanctions'); if (data > 0) await loadPlayers(); } catch { } try { await sb.rpc('auto_validate'); } catch { } }
   const filleuls = Object.values(players).filter(p => p.invited_by === me.id).map(p => p.id);
-  const [dr, br, tr, fr] = await Promise.all([
+  const [dr, br, tr, fr, allr] = await Promise.all([
     sb.from('duels').select('*').in('status', ['pending', 'live', 'dispute']).order('created_at', { ascending: false }),
     sb.from('debts').select('*').in('status', ['open', 'declared']).or(`debtor.eq.${me.id},creditor.eq.${me.id}`),
     getTrust(me.id),
-    filleuls.length ? sb.from('debts').select('*').eq('status', 'open').lt('due_at', new Date().toISOString()).in('debtor', filleuls) : Promise.resolve({ data: [] })
+    filleuls.length ? sb.from('debts').select('*').eq('status', 'open').lt('due_at', new Date().toISOString()).in('debtor', filleuls) : Promise.resolve({ data: [] }),
+    sb.from('debts').select('amount,debtor,creditor').or(`debtor.eq.${me.id},creditor.eq.${me.id}`).limit(1000)
   ]);
+  const depot = depotStats(allr.data || []);
   try { await loadUnread(); } catch { }
   const myTrust = tr, lateFilleuls = fr.data || [];
   const myElo = (await getElo()).find(r => r.user_id === me.id);
@@ -1477,6 +1570,7 @@ async function renderDashboard() {
     <div class="money">
       <button class="m-card ${iOwe ? 'neg' : ''}" data-open="accounts"><small>Tu dois</small><b>${iOwe}</b></button>
       <button class="m-card ${owedMe ? 'pos' : ''}" data-open="accounts"><small>On te doit</small><b>${owedMe}</b></button>
+      <button class="m-card depot-card ${depot.solde > 0 ? 'pos' : depot.solde < 0 ? 'neg' : ''}" data-open="depot"><small>🏦 Compte dépôt</small><b>${fmtSolde(depot.solde)}</b><em>Gains ${depot.gains} · Pertes ${depot.pertes} ›</em></button>
     </div>
     ${late ? '<div class="alert">⚠️ Tu as une dette <b>en retard</b> : tout le groupe le voit sur ton profil. Après 7 jours, ton compte est suspendu.</div>' : blocked ? '<div class="alert">💸 Règle ta dette pour pouvoir rejouer.</div>' : ''}
     ${myLive ? `<button class="resume" data-live="${myLive.id}">🔴 Mon match vs ${esc(pname(myLive.player_a === me.id ? myLive.player_b : myLive.player_a))}<span>Reprendre ›</span></button>` : ''}
@@ -1492,6 +1586,7 @@ async function renderDashboard() {
       <section class="page">
         ${diamonds([
           ['game', '🎮', 'GAME', 'g'],
+          ['depot', '🏦', 'Compte<br>dépôt', 'y'],
           ['match', '🎯', online.size > 1 ? `Adversaire<br><small>${online.size - 1} en ligne</small>` : 'Adversaire', 'p'],
           ['tournois', '🏆', 'Tournois', 'c'],
           ['lives', '🟣', 'Lives', 'o'],
@@ -1530,6 +1625,7 @@ async function renderDashboard() {
           ['premium', '👑', me.profile.is_premium ? 'Premium<br><small>actif</small>' : 'Premium', 'y'],
           ['style', '🎨', 'Mon profil', 'p'],
           ['accounts', '💰', 'Comptes', 'g'],
+          ['depot', '🏦', 'Compte<br>dépôt', 'y'],
           ['settings', '⚙️', 'Réglages', 'c'],
           ['aide', '🆘', 'Aide', 'p'],
           ...(me.profile.is_admin ? [['admin', '🛠️', 'Admin', 'o']] : [])
@@ -1971,7 +2067,7 @@ document.addEventListener('pointerdown', e => {
   el.appendChild(w); setTimeout(() => w.remove(), 650);
 }, { passive: true });
 
-const OPEN = { defis: openChallenges, dates: () => openDates(), pronos: openPronos, clans: openClans, style: openStyle, feed: () => openFeed(), goal: () => openFeed('goal'), aide: openHelp, favs: () => openFoot('fav'), match: openMatchmaking, tournois: openTournaments, avis: openFeedback, messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, settings: openSettings, admin: openAdmin };
+const OPEN = { defis: openChallenges, dates: () => openDates(), pronos: openPronos, clans: openClans, style: openStyle, feed: () => openFeed(), goal: () => openFeed('goal'), aide: openHelp, favs: () => openFoot('fav'), match: openMatchmaking, tournois: openTournaments, avis: openFeedback, messages: openMessages, lives: openLives, premium: openPremium, shame: openShame, foot: openFoot, game: openGame, register: openRegister, ranking: openRanking, accounts: openAccounts, depot: openDepot, settings: openSettings, admin: openAdmin };
 $('#dash').addEventListener('click', async e => {
   const t = e.target.closest('[data-open],[data-live],[data-accept],[data-decline],[data-cancel],[data-tourn]');
   if (!t) return;
@@ -2479,6 +2575,41 @@ function openLive(id) {
     });
     drawState(); animate();
   }, 'live' + id);
+}
+
+// ======================= COMPTE DÉPÔT =======================
+// Solde = tout ce que j'ai gagné en game − tout ce que j'ai perdu (duels + tournois).
+// L'argent réel se règle toujours entre joueurs (virement / espèces) : ici on suit le solde.
+function depotStats(list) {
+  let gains = 0, pertes = 0, aEncaisser = 0, aPayer = 0;
+  for (const x of list) {
+    if (x.creditor === me.id) { gains += x.amount; if (x.status && x.status !== 'paid') aEncaisser += x.amount; }
+    else if (x.debtor === me.id) { pertes += x.amount; if (x.status && x.status !== 'paid') aPayer += x.amount; }
+  }
+  return { gains, pertes, solde: gains - pertes, aEncaisser, aPayer };
+}
+const fmtSolde = n => (n > 0 ? '+' : '') + n;
+function openDepot() {
+  if (windows.some(w => w.key === 'depot')) return;
+  openWin('🏦 Compte dépôt', (body, win) => {
+    const draw = async () => {
+      const { data } = await sb.from('debts').select('*').or(`debtor.eq.${me.id},creditor.eq.${me.id}`).order('created_at', { ascending: false }).limit(500);
+      const all = data || [], st = depotStats(all);
+      const etat = x => x.status === 'paid' ? '✅ réglé' : x.status === 'declared' ? '⏳ paiement déclaré' : x.creditor === me.id ? '💰 à encaisser' : '💸 à payer';
+      const row = x => { const win_ = x.creditor === me.id, opp = win_ ? x.debtor : x.creditor;
+        return `<div class="dep-row ${win_ ? 'pos' : 'neg'}">${av(pname(opp))}<div class="p-txt"><b>${win_ ? 'Gagné contre' : 'Perdu contre'} ${esc(pname(opp))}</b><small>${etat(x)} · ${ago(x.created_at)}</small></div><span class="dep-amt">${win_ ? '+' : '−'}${x.amount}</span></div>`; };
+      body.innerHTML = `
+        <div class="dep-hero ${st.solde > 0 ? 'pos' : st.solde < 0 ? 'neg' : ''}"><small>Solde du compte dépôt</small><b>${fmtSolde(st.solde)}</b><span>Mis à jour automatiquement à chaque fin de game</span></div>
+        <div class="money"><div class="m-card pos"><small>Total gagné</small><b>${st.gains}</b></div><div class="m-card neg"><small>Total perdu</small><b>${st.pertes}</b></div>
+        <div class="m-card"><small>💰 À encaisser</small><b>${st.aEncaisser}</b></div><div class="m-card"><small>💸 À payer</small><b>${st.aPayer}</b></div></div>
+        <button class="btn ghost" data-go="accounts">💰 Régler / encaisser dans Comptes ›</button>
+        <h3 class="sec">📜 Mouvements</h3>${all.map(row).join('') || '<p class="muted small center">Aucun mouvement. Lance une game pour remplir ton compte dépôt 🎮</p>'}
+        <p class="muted small center">ℹ️ L'argent se règle entre joueurs (virement ou espèces). Le compte dépôt affiche ton solde.</p>`;
+    };
+    body.onclick = e => { if (e.target.closest('[data-go]')) openAccounts(); };
+    listen(win, type => { if (type === 'debt') draw(); });
+    body.innerHTML = '<p class="muted center">Chargement…</p>'; draw();
+  }, 'depot');
 }
 
 // ======================= COMPTES (dettes) =======================
