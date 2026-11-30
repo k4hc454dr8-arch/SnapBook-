@@ -440,6 +440,56 @@ app.get('/api/standings', async (req, res) => {
   }
 });
 
+// ---------- Assistant IA du centre d'aide ----------
+const AI_KEY = process.env.ANTHROPIC_API_KEY || '';
+const AI_MODEL = process.env.AI_MODEL || 'claude-haiku-5-5';
+const aiUsage = new Map();   // utilisateur -> { day, n }
+const AI_SYSTEM = `Tu es l'assistant du centre d'aide de SnapBook, une web app privée (sur invitation) pour organiser des duels FIFA (EA Sports FC) entre amis sur PS4/PS5.
+Réponds toujours en français, simplement, en 2 à 6 phrases maximum, avec un ton amical. Pas de jargon.
+Ce que fait SnapBook :
+- Accueil en 4 pages à faire glisser : Jouer, Social, Foot, Moi.
+- Game : choisir un joueur, la console (PS4/PS5), le jeu (FIFA 26/27) et la mise (10 à 500 selon le niveau), puis Lancer. L'adversaire accepte, le match passe en direct avec les deux streams Twitch.
+- Il faut diffuser son match sur Twitch depuis la PS (bouton Share/Créer > Diffuser). Le pseudo PSN et Twitch sont vérifiés.
+- Fin de match : chaque joueur entre le score et prend en photo l'écran de fin. Même score = validé. Scores différents = litige tranché par l'admin avec les photos et les rediffusions. Si l'adversaire ne répond pas sous 2 h, le score est validé. Faux score = avertissement de triche (niveau 1), 2 avertissements = exclusion.
+- Les mises se règlent directement entre joueurs, par virement (IBAN) ou en espèces, sous 48 h, depuis Comptes. SnapBook ne touche jamais l'argent. Retard de 15 jours = exclusion, et le parrain redescend au niveau 1.
+- Niveaux de confiance : 1 Nouveau (mise max 100), 2 (200), 3 (300), 4 VIP (500, crédit possible jusqu'à 1 mois). On monte en payant à l'heure et en jouant.
+- Classement : saison mensuelle (victoire 3 pts, nul 1), champion du mois, classement ELO (Bronze, Argent, Or, Diamant, Légende), trophées sur le profil.
+- Tournois à 4 ou 8 joueurs avec cagnotte, tirage au sort, pas de match nul.
+- Trouve-moi un adversaire : joueurs en ligne triés par niveau ELO.
+- Messages privés et salon général, notifications (à activer dans Réglages, appli installée sur l'écran d'accueil).
+- Foot en direct : scores, classements, où regarder, équipes favorites avec notifications de buts.
+- Invitation : chaque membre crée des codes à usage unique (5, ou 10 en Premium).
+- Premium 5,99 €/mois : badge doré, stats avancées, 10 invitations.
+Règles pour toi : ne promets rien que l'appli ne fait pas. Pour un litige, un problème de paiement, un bug ou une réclamation, conseille de toucher « Parler à un conseiller ». Ne donne jamais de conseils pour contourner les règles, tricher ou parier ailleurs. Si tu ne sais pas, dis-le et propose le conseiller.`;
+app.post('/api/assistant', express.json({ limit: '20kb' }), async (req, res) => {
+  if (!AI_KEY) return res.json({ enabled: false });
+  try {
+    const uid = await userFromToken(String(req.get('authorization') || '').replace(/^Bearer /, ''));
+    if (!uid) return res.status(401).json({ error: 'Connexion requise' });
+    const day = new Date().toISOString().slice(0, 10);
+    const u = aiUsage.get(uid) || { day, n: 0 };
+    if (u.day !== day) { u.day = day; u.n = 0; }
+    if (u.n >= 30) return res.json({ enabled: true, text: "Tu as posé beaucoup de questions aujourd'hui 😅 Reviens demain, ou touche « Parler à un conseiller »." });
+    u.n++; aiUsage.set(uid, u);
+    const msgs = (Array.isArray(req.body?.messages) ? req.body.messages : []).slice(-10)
+      .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+      .map(m => ({ role: m.role, content: m.content.slice(0, 1000) }));
+    if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return res.status(400).json({ error: 'Question vide' });
+    while (msgs[0].role !== 'user') msgs.shift();
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': AI_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: AI_MODEL, max_tokens: 500, system: AI_SYSTEM, messages: msgs })
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j?.error?.message || ('IA ' + r.status));
+    res.json({ enabled: true, text: (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim() });
+  } catch (e) {
+    console.error('Assistant :', e.message);
+    res.status(502).json({ enabled: true, error: "L'assistant ne répond pas pour le moment." });
+  }
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('*', (req, res) => {
