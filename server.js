@@ -198,6 +198,19 @@ app.post('/api/notify', express.json({ limit: '2kb' }), async (req, res) => {
       await Promise.all(jobs);
       return res.json({ ok: true, sent: jobs.length > 0 });
     }
+    if (kind === 'rdv') {
+      const d = (await sbGet(`match_dates?id=eq.${id}&select=*`))[0];
+      if (!d) return res.json({ ok: false });
+      const t = new Date(d.at).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+      if (d.status === 'pending' && d.from_user === uid && !sentNotifs.has(`rdv:${id}:p`)) {
+        sentNotifs.set(`rdv:${id}:p`, Date.now());
+        await pushTo(d.to_user, { title: '📅 Proposition de match', body: `${await name(uid)} te propose un match ${t} · ${d.console} · ${d.game}`, tag: 'rdv-' + id, url: '/' });
+      } else if (d.status === 'accepted' && d.to_user === uid && !sentNotifs.has(`rdv:${id}:a`)) {
+        sentNotifs.set(`rdv:${id}:a`, Date.now());
+        await pushTo(d.from_user, { title: '✅ Rendez-vous accepté', body: `${await name(uid)} sera là ${t}. Rappel 10 min avant !`, tag: 'rdv-' + id, url: '/' });
+      }
+      return res.json({ ok: true });
+    }
     if (kind === 'feedback') {
       const f = (await sbGet(`feedback?user_id=eq.${uid}&select=id,category,message&order=created_at.desc&limit=1`))[0];
       if (f && !sentNotifs.has(`fb:${f.id}`)) {
@@ -439,6 +452,76 @@ app.get('/api/standings', async (req, res) => {
     res.status(502).json({ enabled: true, error: e.message, table: [] });
   }
 });
+
+// ---------- Pronostics (le serveur vérifie que le match n'a pas commencé) ----------
+async function sbWrite(method, pathQuery, body, prefer = 'return=minimal') {
+  const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/${pathQuery}`, { method, headers: sbHeaders({ Prefer: prefer }), body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error('Supabase ' + r.status + ' ' + (await r.text()));
+}
+app.post('/api/prono', express.json({ limit: '2kb' }), async (req, res) => {
+  if (!FOOT_KEY || !SB_SERVICE_KEY) return res.status(503).json({ error: 'Pronostics indisponibles' });
+  try {
+    const uid = await userFromToken(String(req.get('authorization') || '').replace(/^Bearer /, ''));
+    if (!uid) return res.status(401).json({ error: 'Connexion requise' });
+    const prof = (await sbGet(`profiles?id=eq.${uid}&select=is_banned`))[0];
+    if (!prof || prof.is_banned) return res.status(403).json({ error: 'Accès refusé' });
+    const id = Number(req.body?.match_id), h = Number(req.body?.h), a = Number(req.body?.a);
+    if (!Number.isInteger(id) || !Number.isInteger(h) || !Number.isInteger(a) || h < 0 || a < 0 || h > 20 || a > 20) return res.status(400).json({ error: 'Score invalide' });
+    const data = await loadFootData();
+    const m = data.matches.find(x => x.id === id);
+    if (!m) return res.status(404).json({ error: 'Match introuvable' });
+    if (!['TIMED', 'SCHEDULED'].includes(m.status) || new Date(m.date) <= new Date()) return res.status(400).json({ error: 'Trop tard : le match a déjà commencé' });
+    await sbWrite('POST', 'predictions?on_conflict=user_id,match_id', { user_id: uid, match_id: id, home: m.home, away: m.away, competition: m.competition, kickoff: m.date, pred_home: h, pred_away: a }, 'resolution=merge-duplicates,return=minimal');
+    res.json({ ok: true });
+  } catch (e) { console.error('Prono :', e.message); res.status(500).json({ error: 'Erreur, réessaie' }); }
+});
+async function scorePronos() {
+  if (!FOOT_KEY || !SB_SERVICE_KEY) return;
+  try {
+    const open = await sbGet(`predictions?points=is.null&kickoff=lt.${encodeURIComponent(new Date(Date.now() - 100 * 60000).toISOString())}&select=user_id,match_id,pred_home,pred_away&limit=500`);
+    if (!open.length) return;
+    const data = await loadFootData();
+    const byId = new Map(data.matches.map(m => [m.id, m]));
+    let extra = 0;
+    for (const mid of [...new Set(open.map(o => o.match_id))]) {
+      let m = byId.get(mid);
+      if (!m && extra < 3) {   // match plus ancien : on le redemande (3 maximum par passage)
+        extra++;
+        const r = await fetch(`https://api.football-data.org/v4/matches/${mid}`, { headers: { 'X-Auth-Token': FOOT_KEY } });
+        if (r.ok) { const j = await r.json(); m = { status: j.status, scoreHome: j.score?.fullTime?.home, scoreAway: j.score?.fullTime?.away }; }
+      }
+      if (!m || m.status !== 'FINISHED' || m.scoreHome == null) continue;
+      const out = (x, y) => Math.sign(x - y);
+      for (const o of open.filter(x => x.match_id === mid)) {
+        const pts = o.pred_home === m.scoreHome && o.pred_away === m.scoreAway ? 3 : out(o.pred_home, o.pred_away) === out(m.scoreHome, m.scoreAway) ? 1 : 0;
+        await sbWrite('PATCH', `predictions?user_id=eq.${o.user_id}&match_id=eq.${mid}`, { res_home: m.scoreHome, res_away: m.scoreAway, points: pts });
+        if (pts === 3) pushTo(o.user_id, { title: '🔮 Score exact !', body: `Bravo, tu as trouvé ${m.scoreHome}-${m.scoreAway} : +3 points`, tag: 'prono-' + mid, url: '/' }).catch(() => { });
+      }
+    }
+  } catch (e) { console.error('Points pronos :', e.message); }
+}
+setInterval(scorePronos, 5 * 60000);
+setTimeout(scorePronos, 20000);
+
+// ---------- Rappels de rendez-vous de match (10 minutes avant) ----------
+async function remindDates() {
+  if (!SB_SERVICE_KEY || !VAPID_PUBLIC) return;
+  try {
+    const soon = new Date(Date.now() + 10 * 60000).toISOString(), past = new Date(Date.now() - 5 * 60000).toISOString();
+    const rows = await sbGet(`match_dates?status=eq.accepted&reminded=eq.false&at=lte.${encodeURIComponent(soon)}&at=gte.${encodeURIComponent(past)}&select=*`);
+    for (const d of rows) {
+      await sbWrite('PATCH', `match_dates?id=eq.${d.id}`, { reminded: true });
+      const names = await sbGet(`profiles?id=in.(${d.from_user},${d.to_user})&select=id,username`);
+      const n = id => (names.find(x => x.id === id) || {}).username || 'ton adversaire';
+      const t = new Date(d.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+      await Promise.all([
+        pushTo(d.from_user, { title: '⏰ Match dans 10 minutes !', body: `Rendez-vous à ${t} contre ${n(d.to_user)} · ${d.console} · ${d.game}`, tag: 'rdv-' + d.id, url: '/' }),
+        pushTo(d.to_user, { title: '⏰ Match dans 10 minutes !', body: `Rendez-vous à ${t} contre ${n(d.from_user)} · ${d.console} · ${d.game}`, tag: 'rdv-' + d.id, url: '/' })
+      ]);
+    }
+  } catch (e) { console.error('Rappels RDV :', e.message); }
+}
+setInterval(remindDates, 60000);
 
 // ---------- Assistant IA du centre d'aide ----------
 const AI_KEY = process.env.ANTHROPIC_API_KEY || '';
