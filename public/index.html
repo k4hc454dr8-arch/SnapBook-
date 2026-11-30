@@ -219,6 +219,11 @@ select.input{appearance:none;-webkit-appearance:none}
 .trust.l3{color:var(--acc);border-color:rgba(57,255,136,.45);background:rgba(57,255,136,.08)}
 .trust.l0{color:var(--red);border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
 .tile.locked{opacity:.5}
+#sos{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:200;width:62px;height:62px;border-radius:50%;border:2px solid #ff2fd6;background:radial-gradient(circle at 30% 25%,#3b0a52,#12021f);box-shadow:0 0 18px #ff2fd6,0 8px 24px rgba(0,0,0,.6),inset 0 0 14px rgba(255,47,214,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;animation:sosPulse 2.4s ease-in-out infinite;transition:transform .15s,opacity .25s}
+#sos span{font-size:26px;line-height:1}#sos i{font-style:normal;font-size:9px;font-weight:900;color:#ffb3f0;letter-spacing:1px;margin-top:1px}
+#sos:active{transform:scale(.88);box-shadow:0 0 6px #ff2fd6,inset 0 6px 16px rgba(0,0,0,.6)}
+#sos.hide{opacity:0;pointer-events:none;transform:scale(.5)}
+@keyframes sosPulse{50%{box-shadow:0 0 30px #ff2fd6,0 8px 24px rgba(0,0,0,.6),inset 0 0 18px rgba(255,47,214,.6)}}
 .help-hero{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;border:2px solid #ff2fd6;background:rgba(14,4,36,.8);box-shadow:0 0 16px rgba(255,47,214,.4)}
 .help-hero span{font-size:34px}.help-hero b{display:block;font-size:17px}.help-hero small{color:var(--muted)}
 .h-chat{max-height:46vh;overflow-y:auto;padding:4px 2px}
@@ -378,6 +383,7 @@ textarea.input{min-height:120px;flex-shrink:0;resize:vertical}
 </style>
 </head>
 <body>
+<button id="sos" aria-label="Aide"><span>🤖</span><i>SOS</i></button>
 
 <div id="loading">⚽ Chargement…</div>
 
@@ -1082,13 +1088,17 @@ function openWin(title, render, key) {
   w.querySelector('.w-back').onclick = () => closeWin(win);
   w.querySelector('.w-home').onclick = () => closeAll();
   render(win.body, win);
+  updateFab();
   return win;
 }
+// Le bouton d'aide flottant se cache quand une zone d'écriture est en bas de l'écran
+function updateFab() { const f = document.getElementById('sos'); if (f) f.classList.toggle('hide', windows.some(w => w.el.querySelector('.chat-bar') || w.key === 'help')); }
+document.getElementById('sos').onclick = () => { if (!windows.some(w => w.key === 'help')) openHelp(); };
 function closeWin(win) {
   if (!windows.includes(win)) return;
   try { win.onClose && win.onClose(); } catch (e) { console.error(e); }
   windows = windows.filter(x => x !== win);
-  win.el.classList.remove('open'); setTimeout(() => win.el.remove(), 300);
+  win.el.classList.remove('open'); setTimeout(() => { win.el.remove(); updateFab(); }, 300);
   refreshDashboard();
 }
 function closeAll() { [...windows].reverse().forEach(closeWin); }
@@ -1490,15 +1500,15 @@ function faqAnswer(q) {
 }
 function openHelp() {
   openWin("Centre d'aide", (body, win) => {
-    const admin = Object.values(players).find(p => p.is_admin && p.id !== me.id);
+    const admin = me ? Object.values(players).find(p => p.is_admin && p.id !== me.id) : null;
     const conv = [];
-    let aiOn = null;
+    let aiOn = me ? null : false;
     body.innerHTML = `
       <div class="help-hero"><span>🤖</span><div><b>Assistant SnapBook</b><small>Pose ta question, je te réponds tout de suite</small></div></div>
-      <div class="bubbles h-chat"><div class="bub">Salut ${esc(me.profile.username)} 👋 Je suis l'assistant SnapBook. Comment je peux t'aider ?</div></div>
+      <div class="bubbles h-chat"><div class="bub">Salut${me?.profile ? ' ' + esc(me.profile.username) : ''} 👋 Je suis l'assistant SnapBook. Comment je peux t'aider ?</div></div>
       <div class="quick-msg h-quick">${['Comment lancer un duel ?', 'Comment entrer le score ?', 'Comment monter de niveau ?', 'J\'ai un litige'].map(q => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
       <div class="h-input"><input class="input h-q" placeholder="Écris ta question…" maxlength="500"><button class="btn h-send">➤</button></div>
-      ${admin ? `<button class="btn big h-agent">🧑‍💼 Parler à un conseiller ${online.has(admin.id) ? '<span class="h-on">🟢 en ligne</span>' : ''}</button>`
+      ${!me ? `<div class="info small">🧑‍💼 Pour parler à un conseiller, <b>connecte-toi</b> ou crée ton compte avec un code d'invitation.</div>` : admin ? `<button class="btn big h-agent">🧑‍💼 Parler à un conseiller ${online.has(admin.id) ? '<span class="h-on">🟢 en ligne</span>' : ''}</button>`
               : `<div class="info small">🧑‍💼 Tu es le conseiller : les demandes des membres arrivent dans tes <b>Messages</b>, avec une notification.</div>`}
       <h3 class="sec">❓ Questions fréquentes</h3>
       ${FAQ.map(f => `<details class="faq"><summary>${f[0]}</summary><p>${f[2]}</p></details>`).join('')}`;
@@ -1530,7 +1540,7 @@ function openHelp() {
       const q = e.target.closest('[data-q]'); if (q) return ask(q.dataset.q);
       if (e.target.closest('.h-agent, .h-agent2') && admin) openChat(admin.id);
     });
-  });
+  }, 'help');
 }
 
 // ======================= LOSANGES NÉON =======================
