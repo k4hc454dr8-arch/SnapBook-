@@ -20,6 +20,7 @@ button{font-family:inherit;cursor:pointer;color:inherit}
 .hidden{display:none!important}
 .center{text-align:center}.muted{color:var(--muted)}.small{font-size:13px}.red{color:var(--red)}.pos{color:var(--acc)}.neg{color:var(--red)}
 .pad{padding:16px}
+.offline{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:50;padding:12px 14px;border-radius:14px;background:#2a1216;border:1px solid var(--red);color:var(--txt);font-size:14px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 #loading{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:18px}
 .screen{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;max-width:440px;margin:0 auto}
 .brand{font-size:44px;font-weight:900;text-align:center;letter-spacing:-1px}
@@ -565,8 +566,10 @@ body::after{content:"";position:fixed;left:-60%;right:-60%;bottom:-2%;height:46v
 </div>
 
 <div id="toast" class="toast hidden"></div>
+<div id="offline" class="offline hidden">📡 Pas de connexion internet. SnapBook se remettra à jour dès que le réseau revient.</div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Supabase : version fixe, rangée dans l'appli (plus de mauvaise surprise quand une nouvelle version sort) -->
+<script src="/vendor/supabase-2.120.0.js"></script>
 <script src="/config.js"></script>
 <script>
 // ======================= RÉGLAGES =======================
@@ -1373,6 +1376,11 @@ function renderInstall() {
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
 window.addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
+// Bandeau « pas de connexion »
+{ const off = document.getElementById('offline'), upd = () => off.classList.toggle('hidden', navigator.onLine);
+  addEventListener('online', upd); addEventListener('offline', upd); upd();
+  if (!navigator.onLine) setTimeout(() => { const l = document.getElementById('loading'); if (l && !l.classList.contains('hidden') && l.offsetParent) l.innerHTML = '<p>📡 Pas de connexion internet.<br><br>Reconnecte-toi au wifi ou à la 4G, SnapBook se chargera tout seul.</p>'; }, 4000); }
+addEventListener('online', () => { const l = document.getElementById('loading'); if (l && l.offsetParent && /connexion internet/.test(l.textContent)) location.reload(); });
 renderInstall();
 
 // ======================= ÉQUIPES FAVORITES =======================
