@@ -4,6 +4,37 @@ const crypto = require('crypto');
 
 const app = express();
 
+// ---------- Protections de base ----------
+app.disable('x-powered-by');              // ne pas dire au monde entier qu'on utilise Express
+app.set('trust proxy', 1);                // Railway est devant le serveur : on lit la vraie adresse IP du joueur
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',                       // le navigateur ne devine pas le type des fichiers
+    'X-Frame-Options': 'DENY',                                 // personne ne peut afficher SnapBook dans un faux site
+    'Referrer-Policy': 'strict-origin-when-cross-origin',      // les autres sites ne voient pas les adresses internes
+    'Permissions-Policy': 'geolocation=(), microphone=()',     // l'appli n'a pas besoin du micro ni de la position
+    'Strict-Transport-Security': 'max-age=31536000'            // toujours en https
+  });
+  next();
+});
+
+// Limite le nombre d'appels par adresse IP, pour éviter les abus et protéger les clés (Twitch, football, IA)
+function rateLimit(max, perMs = 60000) {
+  const hits = new Map();
+  setInterval(() => hits.clear(), perMs).unref();
+  return (req, res, next) => {
+    const k = req.ip + ' ' + req.originalUrl.split('?')[0], n = (hits.get(k) || 0) + 1;
+    hits.set(k, n);
+    if (n > max) return res.status(429).json({ error: 'Trop de demandes, attends une minute.' });
+    next();
+  };
+}
+app.use('/api/assistant', rateLimit(10));     // l'assistant IA coûte de l'argent : 10 questions par minute maximum
+app.use('/api/prono', rateLimit(30));
+app.use('/api/notify', rateLimit(60));
+app.use('/api/vod', rateLimit(20));
+app.use(['/api/twitch', '/api/foot', '/api/standings'], rateLimit(120));
+
 const TWITCH_ID = process.env.TWITCH_CLIENT_ID || '';
 const TWITCH_SECRET = process.env.TWITCH_CLIENT_SECRET || '';
 
