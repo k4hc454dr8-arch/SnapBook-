@@ -1,0 +1,14 @@
+# Ajouté par l'audit Lovable du 27/12/2026 (branche de test fix/audit-lovable-test)
+# Dependabot propose chaque semaine une pull request quand une dépendance npm (express…)
+# ou une action GitHub a une nouvelle version (correctifs de sécurité compris).
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
