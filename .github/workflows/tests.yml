@@ -1,0 +1,29 @@
+# Ajouté par l'audit Lovable du 27/12/2026 (branche de test fix/audit-lovable-test)
+# Vérifie à chaque envoi que le serveur s'installe, démarre et répond.
+# Aucune clé n'est utilisée : sans variables, l'appli répond « Configuration manquante », ce qui suffit ici.
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  demarrage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Installation
+        run: npm ci
+      - name: Le serveur démarre et répond
+        run: |
+          PORT=3000 node server.js > serveur.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://localhost:3000/ > /dev/null && break; sleep 1; done
+          curl -fsS http://localhost:3000/ > /dev/null || { cat serveur.log; exit 1; }
+          curl -fsS http://localhost:3000/config.js | grep -q "SNAPBOOK_CONFIG" || { cat serveur.log; exit 1; }
+          echo "Serveur OK"
